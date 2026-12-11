@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:1797017039*/(function(){try{var B="1797017039";fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("kb_rec")!==m[1]){sessionStorage.setItem("kb_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:1797017279*/(function(){try{var B="1797017279";fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("kb_rec")!==m[1]){sessionStorage.setItem("kb_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -229,7 +229,7 @@ details.acc>summary .cnt{background:var(--bd);color:var(--mut);border-radius:10p
 </head>
 <body>
 <div class="entrada" id="entrada"><div style="font-size:54px">🧠</div><h1>Conocimientos</h1><p>Cargando…</p></div>
-<header><div class="hin"><h1 class="row sp" style="flex-wrap:nowrap">&#x1f9e0; Conocimientos<a href="#" class="btn sm sec" style="text-decoration:none;margin-left:auto" target="_top" title="Ir a la Biblioteca" onclick="this.href=window.APP_URL+'?v=1797017039&app=bib'">📚 Biblioteca</a><button class="btn sm sec" title="Volver a leer todo de la base de datos" onclick="toast('↻ Actualizando…');recargar(true).then(()=>toast('✅ Al día'))">↻</button></h1><div class="tabs" id="tabs"></div></div></header>
+<header><div class="hin"><h1 class="row sp" style="flex-wrap:nowrap">&#x1f9e0; Conocimientos<a href="#" class="btn sm sec" style="text-decoration:none;margin-left:auto" target="_top" title="Ir a la Biblioteca" onclick="this.href=window.APP_URL+'?v=1797017279&app=bib'">📚 Biblioteca</a><button class="btn sm sec" title="Volver a leer todo de la base de datos" onclick="toast('↻ Actualizando…');recargar(true).then(()=>toast('✅ Al día'))">↻</button></h1><div class="tabs" id="tabs"></div></div></header>
 <main id="main"><p class="mut">Cargando&#x2026;</p></main>
 <div id="modal"></div><div id="estudio"><div class="in" id="estIn"></div></div><div id="printArea"></div>
 <div id="toast"></div>
@@ -263,7 +263,7 @@ function pideLlave(msg) {
       ${msg ? '<p style="color:#b91c1c">' + msg + '</p>' : ''}
       <input class="buscar" id="llv1" type="password" placeholder="Clave" autocomplete="current-password" onkeydown="if(event.key==='Enter')okLlave(${s.hay})">
       ${s.hay ? '' : '<input class="buscar" id="llv2" type="password" placeholder="Repite la clave" onkeydown="if(event.key===\'Enter\')okLlave(false)">'}
-      <div class="row sp" style="margin-top:10px"><a href="#" class="btn sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017039&app=bib'">📚 Ir a la Biblioteca</a><button class="btn ac" onclick="okLlave(${s.hay})">${s.hay ? 'Entrar' : 'Crear clave'}</button></div></div>`;
+      <div class="row sp" style="margin-top:10px"><a href="#" class="btn sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017279&app=bib'">📚 Ir a la Biblioteca</a><button class="btn ac" onclick="okLlave(${s.hay})">${s.hay ? 'Entrar' : 'Crear clave'}</button></div></div>`;
     setTimeout(() => { const x = document.getElementById('llv1'); if (x) x.focus(); }, 50);
   }).estadoLlave(LLAVE);
 }
@@ -1360,7 +1360,7 @@ function flashDe(pt, pid) {
 }
 function bloqueApuntes(pt, pid) {
   const ap = apDePadre(pt, pid).filter(a => !secFuera(a.tipo, pt) || a.tipo === 'nota');
-  const esLib = pt === 'libro', enBib = `<a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017039&app=bib&libro=${esc(pid)}'">✏️ Editar en la Biblioteca</a>`;
+  const esLib = pt === 'libro', enBib = `<a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017279&app=bib&libro=${esc(pid)}'">✏️ Editar en la Biblioteca</a>`;
   const porTipo = {}; ap.forEach(a => (porTipo[a.tipo] = porTipo[a.tipo] || []).push(a));
   const d = datosPadre(pt, pid), nfl = flashDe(pt, pid).length;
   let h = `<div class="barraRes"><div class="row"><button class="btnTierra" onclick="copiarPrompt('${pt}','${pid}')">🧠 Copiar prompt de resumen</button><button class="btnTierra" onclick="dialogoImportar('${pt}','${pid}')">📥 Importar resumen</button>${pt === 'episodio' ? `<button class="btnTierra" onclick="dialogoIA('${pid}')">✨ Con Gemini</button>` : ''}</div>
@@ -1787,7 +1787,7 @@ function vLibros() {
 function vLibro(id) {
   const l = D.Biblio.libros.find(x => String(x.id) === String(id));
   if (!l) { LIB = null; return vLibros(); }
-  let h = `<div class="row sp" style="margin-bottom:8px"><button class="btn sm sec" onclick="LIB=null;render()">\u2190 Libros</button><a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017039&app=bib&libro=${esc(id)}'">📚 Abrir en la Biblioteca</a></div>
+  let h = `<div class="row sp" style="margin-bottom:8px"><button class="btn sm sec" onclick="LIB=null;render()">\u2190 Libros</button><a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1797017279&app=bib&libro=${esc(id)}'">📚 Abrir en la Biblioteca</a></div>
     <div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="kport" data-src="${esc(l.portada || '')}" onclick="${l.portada ? 'ampliar(this.dataset.src)' : `kPanel('lib:${esc(l.id)}')`}" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="this.classList.remove('sobre');kDrop(event,'lib:${esc(l.id)}')">${l.portada ? `<img class="portada" style="width:70px;height:100px;cursor:zoom-in" src="${esc(l.portada)}">` : '<div class="portada kvac">📷<br>Portada</div>'}<button class="kcam" title="Cambiar portada" onclick="event.stopPropagation();kPanel('lib:${esc(l.id)}')">📷</button></div><div><h2 style="margin:0">${esc(l.titulo)}</h2><div class="mut">${esc(l.autor || '')}</div>${l.estado ? `<span class="tag">${esc(l.estado)}</span>` : ''}${l.tema ? `<span class="tag">${esc(l.tema)}</span>` : ''}</div></div></div>`;
   h += `<div class="card"><h2>📝 Resumen del libro</h2>${bloqueApuntes('libro', String(id))}</div>`;
   h += `<p class="mut">Los apuntes de los libros se guardan en tu Biblioteca, así que también los ves allí.</p>`;

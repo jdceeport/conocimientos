@@ -96,7 +96,10 @@
       var cambios = {};
       quiere.forEach(function (k) { if (!vacio(t.b[k])) cambios[k] = t.b[k]; });
       if (!Object.keys(cambios).length) return null;
-      return { libro: l, b: t.b, p: t.p, cambios: cambios, ok: t.p >= 0.75 };
+      // ✅ solo si el título casa de verdad; si el libro no tiene autor, el título tiene que ser prácticamente igual
+      var tit = parecido(l.titulo, t.b.titulo), igual = sinArt(l.titulo) === sinArt(t.b.titulo);
+      var ok = tit >= 0.8 && autorCuadra(l, t.b.autor) && (!vacio(l.autor) ? true : (igual && sinArt(l.titulo).length >= 8));
+      return { libro: l, b: t.b, p: t.p, cambios: cambios, ok: ok };
     });
   }
 
