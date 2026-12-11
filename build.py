@@ -68,7 +68,7 @@ bib = rep(bib, "cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(wi
 (B/'arranque_bib.js').write_text((B/'web/arranque_bib.js').read_text(encoding='utf-8'), encoding='utf-8')
 vb = hashlib.md5((servidor + (B/'arranque_bib.js').read_text()).encode()).hexdigest()[:8]
 bib = rep(bib, '</head>', '''<title>Mi Biblioteca</title>
-<meta name="theme-color" content="#8a4b2a">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><link rel="manifest" href="manifest.json">
 <style>
 .entrada{position:fixed;inset:0;z-index:200;background:#f6f1e9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -82,6 +82,24 @@ bib = rep(bib, '</head>', '''<title>Mi Biblioteca</title>
 </head>''')
 bib = rep(bib, '<body>', '<body>\n<div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>')
 bib = bib.replace('<base target="_top">\n', '')
+# 🎨 Colores claros (como Conocimientos) en vez de los sepia de antes
+COLORES = {'#f6f1e9':'#f6f7fb','#fffdf9':'#ffffff','#2b211b':'#1c1c1e','#7a6a5d':'#6b7280','#e6dccf':'#e5e7eb','#8a4b2a':'#6d4aff',
+  '#c9853f':'#f59e0b','#eee4d8':'#eef0f5','#fffaf2':'#f9fafb','#fff7ea':'#fffbeb','#f3d9c4':'#ede9ff','#d9c9b5':'#d1d5db',
+  '#e3d3bf':'#e5e7eb','#d9c7b0':'#ede9ff','#b99b7c':'#c4b5fd','#f3e6d4':'#f3f4f6','#f1dcc2':'#ede9ff','#efe4d6':'#f3f4f6',
+  '#fbefe2':'#f5f3ff','#fdebd3':'#f5f3ff','#fdf0dd':'#fefce8','#f7e3c4':'#ede9ff','#d6c8b6':'#d1d5db','#cdb89c':'#d1d5db',
+  '#d9a066':'#fbbf24','#efd2a9':'#fde68a','#fff7e0':'#fefce8'}
+import re as _re
+bib = _re.sub(r'#[0-9a-fA-F]{6}\b', lambda m: COLORES.get(m.group(0).lower(), m.group(0)), bib)
+bib = rep(bib, '</head>', '''<style>
+/* cabecera clara */
+header{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
+header .tnav button{color:var(--ink)!important;opacity:.7}
+header .tnav button.on{opacity:1;background:#ede9ff!important;color:var(--acc)!important}
+header .sync{color:var(--soft)}
+.yo{border:1px solid var(--line)!important;background:#fff!important;color:var(--ink)!important}
+.fab{background:var(--acc)!important;box-shadow:0 4px 14px rgba(109,74,255,.35)!important}
+</style>
+</head>''')
 (B/'biblioteca').mkdir(exist_ok=True)
 (B/'biblioteca/index.html').write_text(bib, encoding='utf-8')
 print('BIB OK', len(bib))
