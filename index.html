@@ -1991,7 +1991,7 @@ function cardAdjuntos(col, id, titulo) {
     .concat(sub.map(s => `<div class="subr"><span class="ai">⏳</span><span class="an" style="color:var(--mut)">Subiendo ${esc(s.nombre)}…</span></div>`));
   if (filas.length) h += `<div class="subl">${filas.join('')}</div>`;
   if (!lista.length && !sub.length) h += `<div class="vacio">Sin adjuntos. Fotos, PDF, planos, Excel, audios… hasta ${MAX_MB} MB${matchMedia('(pointer:fine)').matches ? ', o arrastra aquí los archivos' : ''}.</div>`;
-  h += `<div class="an-nota">Se guardan en tu Drive, en «Mis Apps › Conocimientos – adjuntos».</div></div>`;
+  h += `<div class="an-nota">Se guardan en Supabase (privados: solo los abres tú).</div></div>`;
   ADJ_TIT[id] = titulo || ''; ADJ_INFO[id] = { col, titulo };
   return h;
 }

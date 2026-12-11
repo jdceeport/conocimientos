@@ -48,6 +48,7 @@ h = h[:old.start()] + "    return (...a) => { SERVIDOR.llamar(k, a).then(x => { 
 h = rep(h, "if (LLAVE) arrancar(); else pideLlave();", "arrancarWeb();")
 # el botón ↻ dice «de la base de datos»
 h = rep(h, 'title="Volver a leer todo de la hoja"', 'title="Volver a leer todo de la base de datos"')
+h = rep(h, 'Se guardan en tu Drive, en «Mis Apps › Conocimientos – adjuntos».', 'Se guardan en Supabase (privados: solo los abres tú).')
 # si el aviso es nuestro (vídeo largo → transcripción), se enseña tal cual
 h = rep(h, ": 'Gemini ha devuelto un error.'}</p>", ": /transcripci/i.test(msg) ? esc(msg) : 'Gemini ha devuelto un error.'}</p>")
 (B/'index.html').write_text(h, encoding='utf-8')
