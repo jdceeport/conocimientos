@@ -218,6 +218,9 @@ Deno.serve(async (req) => {
       case "imagen": return json({ resultado: await imagenDeUrl(b.url) });
       case "probar": { const ms = await modelosFlash(); const t = await gemini([{ text: 'Di "hola" y nada más.' }], false); return json({ resultado: { modelo: ULTIMO || ms[0], respuesta: t, tieneClave } }); }
       case "estado": return json({ resultado: { tieneClave } });
+      // Para los resúmenes largos (vídeos) la página llama a Gemini directamente (aquí hay un límite de 150 s):
+      // solo a ti (esDueno), te da la clave y los modelos a probar.
+      case "acceso_gemini": return json({ resultado: { clave: GK(), modelos: (await modelosFlash()).slice(0, 3) } });
       default: return json({ error: "Acción desconocida" }, 400);
     }
   } catch (e) {

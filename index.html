@@ -234,8 +234,8 @@ details.acc>summary .cnt{background:var(--bd);color:var(--mut);border-radius:10p
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="servidor.js?v=4046c1c8"></script>
-<script src="arranque.js?v=4046c1c8"></script>
+<script src="servidor.js?v=c451e93d"></script>
+<script src="arranque.js?v=c451e93d"></script>
 <script>
 /* ================= 🔑 Tu clave =================
  * Todas las llamadas al servidor pasan por gsr(), que es como google.script.run pero añade tu clave.
@@ -1285,7 +1285,7 @@ async function lanzarIA(id, trans) {
     if (tk !== IA_T) return;
     const msg = String(err && err.message ? err.message : err);
     $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 6px">\u26a0\ufe0f No se ha podido hacer el resumen</h2>
-      <p>${/saturado|503|demand/i.test(msg) ? 'Gemini est\u00e1 saturado en este momento (pasa a ratos, suele durar poco). Prueba otra vez en unos minutos.' : /l\u00edmite|429|quota/i.test(msg) ? 'Has llegado al l\u00edmite gratuito de Gemini por ahora. Prueba m\u00e1s tarde.' : 'Gemini ha devuelto un error.'}</p>
+      <p>${/saturado|503|demand/i.test(msg) ? 'Gemini est\u00e1 saturado en este momento (pasa a ratos, suele durar poco). Prueba otra vez en unos minutos.' : /l\u00edmite|429|quota/i.test(msg) ? 'Has llegado al l\u00edmite gratuito de Gemini por ahora. Prueba m\u00e1s tarde.' : /transcripci/i.test(msg) ? esc(msg) : 'Gemini ha devuelto un error.'}</p>
       <details><summary class="mut" style="cursor:pointer">Detalle t\u00e9cnico</summary><div class="mut" style="margin-top:6px;word-break:break-word">${esc(msg)}</div></details>
       <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="cerrar()">Cerrar</button><button class="btn ac" id="btnReint">\ud83d\udd04 Reintentar</button></div></div></div>`;
     $('#btnReint').onclick = () => lanzarIA(id, trans);

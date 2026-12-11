@@ -1560,16 +1560,67 @@ function datosEnlace(url, coleccion) {
   return funcion_({ accion: 'enlace', url: url, coleccion: coleccion || '', temas: nombresTemas_('general'), generos: nombresTemas_('musica') })
     .then(function (r) { return r.resultado; });
 }
+/* Los resúmenes van directos de la página a Gemini (en Supabase hay un límite de 150 s y un vídeo tarda más) */
+var ACCESO_G_ = null;
+function accesoGemini_() {
+  if (ACCESO_G_) return Promise.resolve(ACCESO_G_);
+  return funcion_({ accion: 'acceso_gemini' }).then(function (r) { ACCESO_G_ = r.resultado; return ACCESO_G_; });
+}
+function minutos_(d) {   // «1 h 22 min», «29 min 03 s», «4:36:10» → minutos
+  d = String(d || ''); var h = d.match(/(\d+)\s*h/), m = d.match(/(\d+)\s*min/), p = d.match(/^(\d+):(\d+)(?::(\d+))?$/);
+  if (p) return p[3] ? (+p[1]) * 60 + (+p[2]) : (+p[1]);
+  return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0);
+}
+var MAX_MIN_VIDEO_ = 170;   // con resolución baja Gemini admite unas 3 h de vídeo
+function geminiDirecto_(parts, video) {
+  return accesoGemini_().then(function (acc) {
+    var cuerpo = { contents: [{ parts: parts }], generationConfig: { temperature: 0.4 } };
+    if (video) cuerpo.generationConfig.mediaResolution = 'MEDIA_RESOLUTION_LOW';   // para resumir basta y entra el triple de vídeo
+    var modelos = acc.modelos || ['gemini-2.5-flash'], ultimo = '';
+    function probar(i, intento) {
+      if (i >= modelos.length) {
+        if (/429/.test(ultimo)) throw new Error('Has llegado al límite gratuito de Gemini por ahora. Prueba más tarde. (' + ultimo + ')');
+        if (/50[034]/.test(ultimo)) throw new Error('Gemini está saturado ahora mismo. Prueba en unos minutos. (' + ultimo + ')');
+        throw new Error(ultimo || 'Gemini no ha respondido');
+      }
+      var modelo = modelos[i];
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': acc.clave }, body: JSON.stringify(cuerpo)
+      }).then(function (r) { return r.text().then(function (t) { return { st: r.status, t: t }; }); }, function (e) { return { st: 0, t: String(e && e.message || e) }; })
+        .then(function (x) {
+          if (x.st === 200) {
+            var d = JSON.parse(x.t), out = ((d.candidates || [])[0] || {}).content;
+            var txt = out && out.parts ? out.parts.filter(function (p) { return p.text && !p.thought; }).map(function (p) { return p.text; }).join('') : '';
+            if (txt) return { texto: txt, modelo: modelo };
+            ultimo = 'Gemini no ha devuelto texto' + (d.promptFeedback ? ' (' + JSON.stringify(d.promptFeedback) + ')' : '');
+            return probar(i + 1, 0);
+          }
+          var msg = x.t; try { msg = JSON.parse(x.t).error.message; } catch (e) {}
+          ultimo = 'Gemini ' + modelo + ' (' + x.st + '): ' + String(msg).slice(0, 300);
+          if (x.st === 400 && /token|too long|exceed/i.test(msg)) throw new Error('El vídeo es demasiado largo para Gemini. Pega la transcripción (en YouTube: ··· › Mostrar transcripción) y vuelve a pedir el resumen.');
+          if (x.st === 400 || x.st === 403) throw new Error(ultimo);
+          if (x.st === 404 || (x.st === 429 && /quota|cuota|limit/i.test(msg))) return probar(i + 1, 0);
+          if (intento < 2 && [0, 500, 503, 429, 504].indexOf(x.st) >= 0) return new Promise(function (ok) { setTimeout(ok, [3000, 8000, 15000][intento]); }).then(function () { return probar(i, intento + 1); });
+          return probar(i + 1, 0);
+        });
+    }
+    return probar(0, 0);
+  });
+}
 function resumirConIA(episodioId, prompt, transcripcion) {
   var e = leer_(hoja_('Episodios')).find(function (x) { return String(x.id) === String(episodioId); });
   if (!e) throw new Error('No encuentro el episodio');
   var video = e.coleccion === 'youtube' && esYoutube_(e.url);
+  var min = minutos_(e.duracion);
+  if (video && !transcripcion && min > MAX_MIN_VIDEO_)
+    throw new Error('Este vídeo dura ' + e.duracion + ' y Gemini solo puede ver vídeos de hasta unas 3 horas. Pega la transcripción (en YouTube: ··· › Mostrar transcripción) y vuelve a pedir el resumen.');
   var texto = prompt;
   if (transcripcion) texto += '\n\nFUENTE: usa esta TRANSCRIPCIÓN.\n\nTRANSCRIPCIÓN:\n' + String(transcripcion).slice(0, 400000);
   else if (video) texto += '\n\nFUENTE: mira el vídeo completo que te adjunto (imagen y audio).';
   else texto += '\n\nFUENTE: solo tienes esta descripción del episodio; dilo en la ficha rápida y no inventes.\n' + String(e.descripcion || '').slice(0, 4000);
-  var parts = (video && !transcripcion) ? [{ file_data: { file_uri: e.url } }, { text: texto }] : [{ text: texto }];
-  return funcion_({ accion: 'gemini', parts: parts, json: false }).then(function (r) { return { texto: r.resultado, modelo: r.modelo }; });
+  var conVideo = video && !transcripcion;
+  var parts = conVideo ? [{ file_data: { file_uri: e.url } }, { text: texto }] : [{ text: texto }];
+  return geminiDirecto_(parts, conVideo);
 }
 function guardarClaveGemini() {
   throw new Error('En esta versión la clave de Gemini está guardada en Supabase (Funciones de borde › Secretos › GEMINI_KEY). Para cambiarla, cámbiala allí.');
