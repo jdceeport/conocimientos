@@ -17,6 +17,16 @@ def rep(s, a, b, n=1):
     if c != n: sys.exit('No encuentro (%d veces): %r' % (c, a[:90]))
     return s.replace(a, b)
 
+import time
+BUILD = str(int(time.time()))
+def autoActualiza(html):
+    # GitHub guarda la página en caché unos minutos: si hay una versión más nueva, se recarga sola (una vez)
+    js = ('<script>/*build:' + BUILD + '*/(function(){try{var B="' + BUILD + '";'
+          'fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){'
+          'var m=t.match(/\\/\\*build:(\\d+)\\*\\//);if(m&&m[1]!==B&&sessionStorage.getItem("kb_rec")!==m[1]){sessionStorage.setItem("kb_rec",m[1]);location.reload()}'
+          '}).catch(function(){})}catch(e){}})();</script>')
+    return html.replace('<head>', '<head>\n' + js, 1)
+
 h = src
 h = rep(h, '</head>', '''<meta name="theme-color" content="#0F766E">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -51,7 +61,7 @@ h = rep(h, 'title="Volver a leer todo de la hoja"', 'title="Volver a leer todo d
 h = rep(h, 'Se guardan en tu Drive, en «Mis Apps › Conocimientos – adjuntos».', 'Se guardan en Supabase (privados: solo los abres tú).')
 # si el aviso es nuestro (vídeo largo → transcripción), se enseña tal cual
 h = rep(h, ": 'Gemini ha devuelto un error.'}</p>", ": /transcripci/i.test(msg) ? esc(msg) : 'Gemini ha devuelto un error.'}</p>")
-(B/'index.html').write_text(h, encoding='utf-8')
+(B/'index.html').write_text(autoActualiza(h), encoding='utf-8')
 print('OK', len(h))
 
 # ================= 📚 Biblioteca → biblioteca/index.html =================
@@ -101,5 +111,5 @@ header .sync{color:var(--soft)}
 </style>
 </head>''')
 (B/'biblioteca').mkdir(exist_ok=True)
-(B/'biblioteca/index.html').write_text(bib, encoding='utf-8')
+(B/'biblioteca/index.html').write_text(autoActualiza(bib), encoding='utf-8')
 print('BIB OK', len(bib))
