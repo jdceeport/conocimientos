@@ -218,9 +218,11 @@ function bajarTabla_(nombre) {
     RAW_[nombre] = L; delete DB_[nombre];
   });
 }
+/* En la página de la Biblioteca (CONF.solo = 'B') solo se cargan sus tablas: la familia no ve Conocimientos */
 var TODAS_ = Object.keys(DB_DEF_).filter(function (n) { return DB_DEF_[n].tabla; });
+function tablas_() { return CONF.solo ? TODAS_.filter(function (n) { return DB_DEF_[n].grupo === CONF.solo; }) : TODAS_; }
 function cargar_(fresco) {
-  var faltan = TODAS_.filter(function (n) { return fresco || (!DB_[n] && !RAW_[n]); });
+  var faltan = tablas_().filter(function (n) { return fresco || (!DB_[n] && !RAW_[n]); });
   return Promise.all(faltan.map(bajarTabla_));
 }
 function recargarTodo_() { DB_ = {}; RAW_ = {}; SALIDA_ = []; TRABAJOS_ = []; VIEJO_ = false; return cargar_(true); }
@@ -244,9 +246,50 @@ function enviar_() {
   return p;
 }
 
+/* ---------- 📚 Biblioteca ---------- */
+function bib_getAll() { return JSON.stringify(BIB.getAll()); }
+var IDIOMAS_ = { spa: 'Español', eng: 'Inglés', fre: 'Francés', ita: 'Italiano', por: 'Portugués', cat: 'Catalán' };
+function bib_buscarLibros(q) {   // Open Library, directamente desde la página
+  q = String(q || '').trim(); if (!q) return [];
+  var limpio = q.replace(/[-\s]/g, ''), esIsbn = /^\d{9}[\dXx]$|^\d{13}$/.test(limpio);
+  var campos = '&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,language,subject&limit=12';
+  return fetch('https://openlibrary.org/search.json?' + (esIsbn ? 'isbn=' + limpio : 'q=' + encodeURIComponent(q)) + campos)
+    .then(function (r) { return r.ok ? r.json() : { docs: [] }; }, function () { return { docs: [] }; })
+    .then(function (j) {
+      var docs = j.docs || [];
+      docs.sort(function (x, y) { return ((y.language || []).indexOf('spa') >= 0) - ((x.language || []).indexOf('spa') >= 0) || (!!y.cover_i) - (!!x.cover_i); });
+      return docs.map(function (d) {
+        var lang = d.language || [];
+        return { titulo: d.title + (d.subtitle ? '. ' + d.subtitle : ''), autor: (d.author_name || []).join(', '), genero: '',
+          anio: d.first_publish_year || '', paginas: d.number_of_pages_median || '',
+          isbn: esIsbn ? limpio : ((d.isbn || []).find(function (x) { return x.length === 13; }) || (d.isbn || [])[0] || ''),
+          idioma: lang.indexOf('spa') >= 0 ? 'Español' : (lang.length === 1 ? (IDIOMAS_[lang[0]] || '') : ''),
+          portada: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '' };
+      });
+    });
+}
+function bib_buscarGoogleBooks(q) { return bib_buscarLibros(q); }
+function bib_subirImagen(nombre, mime, base64) {
+  var u8 = bytes_(base64); mime = mime || 'image/jpeg';
+  var ruta = 'bib/' + Date.now().toString(36) + '-' + nombreSeguro_(nombre || ('imagen.' + (mime.split('/')[1] || 'jpg')));
+  return SB.storage.from(BUCKET_IMG_).upload(ruta, new Blob([u8], { type: mime }), { contentType: mime, upsert: false }).then(function (r) {
+    if (r && r.error) throw new Error('No se ha podido subir la imagen: ' + r.error.message);
+    return SB.storage.from(BUCKET_IMG_).getPublicUrl(ruta).data.publicUrl;
+  });
+}
+function bib_imagenDeUrl(u) {
+  u = String(u || '').trim(); if (!/^https?:/i.test(u)) u = 'https://' + u;
+  if (/googleusercontent\.com\/d\//.test(u) || u.indexOf(CONF.url + '/storage/') === 0) return u;
+  var d = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/);
+  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w800';
+  return funcion_({ accion: 'imagen', url: u, bib: true }).then(function (r) { return r.resultado; });
+}
+var BIB_API_ = ['getAll', 'saveLectura', 'deleteLectura', 'savePrompt', 'saveApunte', 'saveApuntesLote', 'deleteApunte', 'setConfig', 'saveBook', 'unificarLibros', 'deleteBook', 'buscarLibros', 'buscarGoogleBooks', 'subirImagen', 'imagenDeUrl'];
+
 /* ---------- Las funciones que llama la página (las mismas que permitía la app de Apps Script) ---------- */
 var API_ = {};
 PERMITIDAS_.forEach(function (fn) { API_[fn] = eval(fn); });
+BIB_API_.forEach(function (fn) { API_['bib_' + fn] = eval('bib_' + fn); });
 API_.probarGemini = function () { return funcion_({ accion: 'probar' }).then(function (r) { return r.resultado; }); };
 
 var COLA_ = Promise.resolve();
@@ -280,7 +323,7 @@ function ejecutar_(fn, args, reintento) {
 
 /* ---------- Tiempo real: lo que cambia fuera (Claude, Cooking, la app de Apps Script) entra solo ---------- */
 var TABLA_A_HOJA_ = {};
-TODAS_.forEach(function (n) { TABLA_A_HOJA_[DB_DEF_[n].tabla] = n; });
+
 function aplicarCambio_(tabla, ev) {
   var nombre = TABLA_A_HOJA_[tabla]; if (!nombre) return false;
   var st = DB_[nombre];
@@ -304,7 +347,8 @@ function aplicarCambio_(tabla, ev) {
 }
 var CAMBIO_T_ = null;
 function escuchar_() {
-  var canal = SB.channel('conocimientos');
+  tablas_().forEach(function (n) { TABLA_A_HOJA_[DB_DEF_[n].tabla] = n; });
+  var canal = SB.channel(CONF.solo ? 'biblioteca' : 'conocimientos');
   Object.keys(TABLA_A_HOJA_).forEach(function (t) {
     canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, function (ev) {
       enFila_(function () {

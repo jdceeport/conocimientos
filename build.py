@@ -4,7 +4,7 @@ B = pathlib.Path(__file__).parent
 SRC = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/home/claude/conocimientos-biblioteca')
 src = (SRC/'Index.html').read_text(encoding='utf-8')
 code = (SRC/'Code.gs').read_text(encoding='utf-8')
-bd = (SRC/'BaseDatos.gs').read_text(encoding='utf-8')
+bd = (SRC/'BaseDatos.gs').read_text(encoding='utf-8') + '\n' + (SRC/'Biblioteca.gs').read_text(encoding='utf-8')
 ini = (B/'web/servidor_ini.js').read_text(encoding='utf-8')
 fin = (B/'web/servidor_fin.js').read_text(encoding='utf-8')
 arr = (B/'web/arranque.js').read_text(encoding='utf-8')
@@ -52,3 +52,35 @@ h = rep(h, 'title="Volver a leer todo de la hoja"', 'title="Volver a leer todo d
 h = rep(h, ": 'Gemini ha devuelto un error.'}</p>", ": /transcripci/i.test(msg) ? esc(msg) : 'Gemini ha devuelto un error.'}</p>")
 (B/'index.html').write_text(h, encoding='utf-8')
 print('OK', len(h))
+
+# ================= 📚 Biblioteca → biblioteca/index.html =================
+bib = (SRC/'BibIndex.html').read_text(encoding='utf-8')
+for n in ['BibApp1', 'BibApp2', 'BibApp3', 'BibFotos']:
+    bib = rep(bib, "<?!= bibIncluir_('" + n + "') ?>", (SRC/(n + '.html')).read_text(encoding='utf-8'))
+bib = rep(bib, '<a href="<?= url ?>" class="yo cambia" id="aCon"', '<a href="../" class="yo cambia" id="aCon"')
+bib = rep(bib, "window.APP_URL=<?!= JSON.stringify(url) ?>;window.ES_YO=<?!= yo ? 'true' : 'false' ?>;window.LIBRO_INI=<?!= JSON.stringify(libro) ?>;\n(function(){var k='';try{k=localStorage.getItem('conoc_llave')||''}catch(e){}window.ES_TODO=!!(window.ES_YO||k);})();\n", '')
+bib = rep(bib, "<script>(function(){var k='';try{k=localStorage.getItem('conoc_llave')||''}catch(e){}if(window.ES_TODO)document.getElementById('aCon').style.display='';})();</script>", '')
+bib = rep(bib, "function run(fn,...args){return new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)['bib_'+fn](...args))}",
+          "function run(fn,...args){return SERVIDOR.llamar('bib_'+fn,args)}")
+bib = rep(bib, "cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(window.LIBRO_INI,'apuntes')}:null);",
+          "window.ARRANCA_BIB=()=>cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(window.LIBRO_INI,'apuntes')}:null);\narrancarWeb();")
+(B/'arranque_bib.js').write_text((B/'web/arranque_bib.js').read_text(encoding='utf-8'), encoding='utf-8')
+vb = hashlib.md5((servidor + (B/'arranque_bib.js').read_text()).encode()).hexdigest()[:8]
+bib = rep(bib, '</head>', '''<title>Mi Biblioteca</title>
+<meta name="theme-color" content="#8a4b2a">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><link rel="manifest" href="manifest.json">
+<style>
+.entrada{position:fixed;inset:0;z-index:200;background:#f6f1e9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.entrada h1{margin:0;font-size:24px;color:#2b211b}.entrada p{margin:0;color:#7a6a5d;max-width:340px;line-height:1.5}
+.entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6dccf;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer}
+.entrada .sec{background:none;border:1px solid #e6dccf;border-radius:10px;padding:8px 14px;cursor:pointer}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../servidor.js?v=''' + vb + '''"></script>
+<script src="../arranque_bib.js?v=''' + vb + '''"></script>
+</head>''')
+bib = rep(bib, '<body>', '<body>\n<div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>')
+bib = bib.replace('<base target="_top">\n', '')
+(B/'biblioteca').mkdir(exist_ok=True)
+(B/'biblioteca/index.html').write_text(bib, encoding='utf-8')
+print('BIB OK', len(bib))

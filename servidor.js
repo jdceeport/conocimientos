@@ -1484,6 +1484,435 @@ function dbSello_(g) {
 /* Con Supabase no hay límite de 50.000 caracteres por celda: las notas no se trocean */
 function notaMax_() { return dbActivo_() ? Infinity : NOTA_MAX; }
 
+/**
+ * 📚 MI BIBLIOTECA — dentro de la app Conocimientos
+ * Usa SU PROPIA hoja de Google «Biblioteca» (Libros, Lecturas, Apuntes, Prompts, Config): nada se mezcla con Conocimientos.
+ *
+ * Todo el código original de la Biblioteca va metido en el bloque BIB, para que sus nombres (hoja_, carpetaImg_…)
+ * no choquen con los de Conocimientos. La página llama a las funciones bib_… de abajo.
+ * Para volver a separarla: copia este bloque a un proyecto propio (con getActive en lugar de openById) y listo.
+ *
+ * El menú de la hoja «📚 Biblioteca › Completar datos y portadas» (Completar.gs) sigue en el proyecto de la hoja Biblioteca.
+ */
+const BIBLIOTECA_HOJA_ID = '1H6PZYbwHNQe-d3GkzxXI-TCsJjGkBZlfqkqTmYEgtCw';
+
+/* Página de la Biblioteca (la abre doGet de Code.gs) */
+function bibPagina_(p, yo) {
+  const t = HtmlService.createTemplateFromFile('BibIndex');
+  t.url = ScriptApp.getService().getUrl();
+  t.yo = !!yo;
+  t.libro = String(p.libro || '').replace(/[^\w-]/g, '');
+  return t.evaluate()
+    .setTitle('Mi Biblioteca')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+/* Mete BibApp1, BibApp2… dentro de BibIndex */
+function bibIncluir_(nombre) { return HtmlService.createHtmlOutputFromFile(nombre).getContent(); }
+
+const BIB = (function () {
+let _ss = null;
+function ss_() { return _ss || (_ss = bibSS_()); }   // 🗄️ con Supabase, la «hoja» es BaseDatos.gs
+function hoja_() { return ss_().getSheetByName(HOJA); }
+
+const HOJA = 'Libros';
+const COLS = ['id','titulo','autor','genero','tema','serie','num_serie','formato','estado','situacion',
+  'valoracion','fecha_inicio','fecha_fin','prestado_a','idioma','isbn','anio','paginas','portada',
+  'origen','notas','revisar','actualizado','auto','plataforma'];
+const FECHAS = ['fecha_inicio','fecha_fin'];
+const AP_COLS = ['id','libro_id','tipo','texto','pagina','autor_rec','libro_rec_id','orden','fecha','por','titulo','moraleja','respuesta','hecho','url'];
+
+function txt_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return v === null || v === undefined ? '' : v;
+}
+
+/** Devuelve todos los libros (como filas) + configuración */
+function getAll() {
+  const datos = hoja_().getDataRange().getValues();
+  const cab = datos.shift();
+  const idx = COLS.map(c => cab.indexOf(c));
+  const filas = datos
+    .filter(r => r[idx[0]] !== '' && r[idx[0]] !== null)
+    .map(r => idx.map(i => i < 0 ? '' : txt_(r[i])));
+  return { cols: COLS, rows: filas, config: getConfig_(), apCols: AP_COLS, apuntes: getApuntes_(), prompts: getPrompts_(), lecCols: LE_COLS, lecturas: getLecturas_() };
+}
+
+/* ---------- LECTURAS (quién ha leído cada libro y cuántas veces) ---------- */
+const LE_COLS = ['id','libro_id','lector','estado','fecha_inicio','fecha_fin','valoracion','opinion','actualizado'];
+function hojaLe_() {
+  const ss = ss_();
+  let h = ss.getSheetByName('Lecturas');
+  if (!h) { h = ss.insertSheet('Lecturas'); h.appendRow(LE_COLS); h.setFrozenRows(1); }
+  return h;
+}
+function getLecturas_() {
+  const v = hojaLe_().getDataRange().getValues(); const cab = v.shift();
+  const idx = LE_COLS.map(c => cab.indexOf(c));
+  return v.filter(r => r[0] !== '').map(r => idx.map(i => i < 0 ? '' : txt_(r[i])));
+}
+/** Crea o actualiza una lectura. Devuelve la fila guardada. */
+function saveLectura(le) {
+  const lock = dbLock_(); lock.waitLock(20000);
+  try {
+    const h = hojaLe_(); const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0];
+    const ids = h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+    let fila = le.id ? ids.indexOf(String(le.id)) : -1;
+    if (fila < 0) le.id = ids.reduce((m, x) => Math.max(m, Number(x) || 0), 0) + 1;
+    le.actualizado = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    const valores = cab.map(c => { let v = le[c]; if (v === undefined || v === null) v = '';
+      if ((c === 'id' || c === 'libro_id' || c === 'valoracion') && v !== '' && !isNaN(v)) v = Number(v);
+      return v; });
+    if (fila >= 0) h.getRange(fila + 2, 1, 1, valores.length).setValues([valores]); else h.appendRow(valores);
+    h.getRange(fila >= 0 ? fila + 2 : h.getLastRow(), cab.indexOf('fecha_inicio') + 1, 1, 2).setNumberFormat('@')
+     .setValues([[le.fecha_inicio || '', le.fecha_fin || '']]);
+    return LE_COLS.map(c => txt_(le[c] === undefined ? '' : le[c]));
+  } finally { lock.releaseLock(); }
+}
+function deleteLectura(id) {
+  const h = hojaLe_(); if (h.getLastRow() < 2) return false;
+  const ids = h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const i = ids.indexOf(String(id)); if (i >= 0) h.deleteRow(i + 2); return i >= 0;
+}
+
+/* ---------- PROMPTS (con historial de versiones) ---------- */
+const PR_COLS = ['id','nombre','version','texto','notas','fecha'];
+function hojaPr_() {
+  const ss = ss_();
+  let h = ss.getSheetByName('Prompts');
+  if (!h) { h = ss.insertSheet('Prompts'); h.appendRow(PR_COLS); h.setFrozenRows(1); }
+  return h;
+}
+function getPrompts_() {
+  const v = hojaPr_().getDataRange().getValues(); const cab = v.shift();
+  const idx = PR_COLS.map(c => cab.indexOf(c));
+  return v.filter(r => r[0] !== '').map(r => { const o = {}; PR_COLS.forEach((c, i) => o[c] = idx[i] < 0 ? '' : txt_(r[idx[i]])); return o; });
+}
+/** Guarda una NUEVA versión de un prompt (nunca sobrescribe las anteriores) */
+function savePrompt(p) {
+  const lock = dbLock_(); lock.waitLock(20000);
+  try {
+    const todos = getPrompts_();
+    const id = todos.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
+    const ver = todos.filter(x => x.nombre === p.nombre).reduce((m, x) => Math.max(m, Number(x.version) || 0), 0) + 1;
+    const fila = { id: id, nombre: p.nombre, version: ver, texto: p.texto, notas: p.notas || '', fecha: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') };
+    const h = hojaPr_(); const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0];
+    h.appendRow(cab.map(c => fila[c] === undefined ? '' : fila[c]));
+    return fila;
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- APUNTES (resumen, frases, enseñanzas, recomendados) ---------- */
+function hojaAp_() {
+  const ss = ss_();
+  let h = ss.getSheetByName('Apuntes');
+  if (!h) { h = ss.insertSheet('Apuntes'); h.appendRow(AP_COLS); h.setFrozenRows(1); }
+  return h;
+}
+function getApuntes_() {
+  const v = hojaAp_().getDataRange().getValues();
+  const cab = v.shift();
+  const idx = AP_COLS.map(c => cab.indexOf(c));
+  return v.filter(r => r[0] !== '').map(r => idx.map(i => i < 0 ? '' : txt_(r[i])));
+}
+
+/** Guarda un apunte. Si es un recomendado que no está en el catálogo, crea el libro como "Por conseguir". */
+function saveApunte(ap) {
+  const lock = dbLock_();
+  lock.waitLock(20000);
+  let libroNuevo = null;
+  try {
+    const h = hojaAp_();
+    const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0];
+    const ids = h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+
+    if (ap.tipo === 'recomendado' && !ap.libro_rec_id && ap.texto) {
+      const existente = buscarEnCatalogo_(ap.texto);
+      if (existente) ap.libro_rec_id = existente;
+      else {
+        const origen = libroTitulo_(ap.libro_id);
+        lock.releaseLock();
+        libroNuevo = saveBook({ titulo: ap.texto, autor: ap.autor_rec || '', estado: 'Pendiente',
+          situacion: 'Por conseguir', origen: 'Recomendado en ' + origen, notas: 'Recomendado en «' + origen + '»' });
+        lock.waitLock(20000);
+        ap.libro_rec_id = libroNuevo[0];
+      }
+    }
+
+    let fila = ap.id ? ids.indexOf(String(ap.id)) : -1;
+    if (fila < 0) { ap.id = ids.reduce((m, x) => Math.max(m, Number(x) || 0), 0) + 1; ap.fecha = new Date(); }
+    if (!ap.por) ap.por = 'Juan Diego';
+    const valores = cab.map(c => ap[c] === undefined || ap[c] === null ? '' : ap[c]);
+    if (fila >= 0) h.getRange(fila + 2, 1, 1, valores.length).setValues([valores]);
+    else h.appendRow(valores);
+    return { apunte: AP_COLS.map(c => txt_(valores[cab.indexOf(c)])), libroNuevo: libroNuevo };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
+/** Guarda muchos apuntes de golpe (importar un resumen). Los recomendados con crear=true se añaden al catálogo. */
+function saveApuntesLote(lista) {
+  const nuevosLibros = [];
+  lista.forEach(ap => {
+    if (ap.tipo === 'recomendado' && ap.texto) {
+      const ex = buscarEnCatalogo_(ap.texto);
+      if (ex) ap.libro_rec_id = ex;
+      else if (ap.crear) {
+        const origen = libroTitulo_(ap.libro_id);
+        const fila = saveBook({ titulo: ap.texto, autor: ap.autor_rec || '', estado: 'Pendiente', situacion: 'Por conseguir',
+          origen: 'Recomendado en ' + origen, notas: 'Recomendado en «' + origen + '»' });
+        ap.libro_rec_id = fila[0]; nuevosLibros.push(fila);
+      }
+    }
+    delete ap.crear;
+  });
+  const lock = dbLock_();
+  lock.waitLock(20000);
+  try {
+    const h = hojaAp_();
+    const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0];
+    let max = h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().reduce((m, r) => Math.max(m, Number(r[0]) || 0), 0) : 0;
+    const ahora = new Date();
+    const filas = lista.map(ap => { ap.id = ++max; ap.fecha = ahora; if (!ap.por) ap.por = 'Juan Diego';
+      return cab.map(c => ap[c] === undefined || ap[c] === null ? '' : ap[c]); });
+    if (filas.length) h.getRange(h.getLastRow() + 1, 1, filas.length, cab.length).setValues(filas);
+    return { apuntes: filas.map(f => AP_COLS.map(c => txt_(f[cab.indexOf(c)]))), libros: nuevosLibros };
+  } finally { lock.releaseLock(); }
+}
+
+function deleteApunte(id) {
+  const h = hojaAp_();
+  if (h.getLastRow() < 2) return false;
+  const ids = h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const i = ids.indexOf(String(id));
+  if (i >= 0) h.deleteRow(i + 2);
+  return i >= 0;
+}
+
+function nt_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(el|la|los|las|un|una|the)\s+/, '').replace(/[^a-z0-9]/g, ''); }
+function buscarEnCatalogo_(titulo) {
+  const k = nt_(titulo); if (k.length < 3) return '';
+  const v = hoja_().getRange(2, 1, hoja_().getLastRow() - 1, 2).getValues();
+  const r = v.find(x => nt_(x[1]) === k);
+  return r ? r[0] : '';
+}
+function libroTitulo_(id) {
+  const v = hoja_().getRange(2, 1, hoja_().getLastRow() - 1, 2).getValues();
+  const r = v.find(x => String(x[0]) === String(id));
+  return r ? r[1] : '?';
+}
+
+function getConfig_() {
+  const h = ss_().getSheetByName('Config');
+  const cfg = { objetivo_anual: 12 };
+  if (!h) return cfg;
+  h.getDataRange().getValues().slice(1).forEach(r => { if (r[0]) cfg[r[0]] = r[1]; });
+  return cfg;
+}
+
+function setConfig(clave, valor) {
+  const ss = ss_();
+  const h = ss.getSheetByName('Config') || ss.insertSheet('Config');
+  if (h.getLastRow() === 0) h.appendRow(['clave', 'valor']);
+  const v = h.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) {
+    if (v[i][0] === clave) { h.getRange(i + 1, 2).setValue(valor); return getConfig_(); }
+  }
+  h.appendRow([clave, valor]);
+  return getConfig_();
+}
+
+/** Crea o actualiza un libro. Recibe un objeto {campo: valor}. Devuelve la fila guardada. */
+function saveBook(libro) {
+  const lock = dbLock_();
+  lock.waitLock(20000);
+  try {
+    const h = hoja_();
+    const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0];
+    const ids = h.getRange(2, 1, Math.max(h.getLastRow() - 1, 1), 1).getValues().map(r => String(r[0]));
+    let fila = -1;
+    if (libro.id) fila = ids.indexOf(String(libro.id));
+    if (!libro.id || fila < 0) {
+      const max = ids.reduce((m, x) => Math.max(m, Number(x) || 0), 0);
+      libro.id = max + 1;
+      fila = -1;
+    }
+    libro.actualizado = new Date();
+    const previos = fila >= 0 ? h.getRange(fila + 2, 1, 1, cab.length).getValues()[0] : null;
+    const valores = cab.map((c, k) => {
+      if (previos && libro[c] === undefined) return previos[k];   // lo que no se envía se conserva
+      let v = libro[c];
+      if (v === undefined || v === null) v = '';
+      if (FECHAS.indexOf(c) >= 0 && v && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+        const p = v.split('-'); v = new Date(+p[0], +p[1] - 1, +p[2]);
+      }
+      if ((c === 'valoracion' || c === 'paginas' || c === 'anio' || c === 'id') && v !== '' && !isNaN(v)) v = Number(v);
+      return v;
+    });
+    if (fila >= 0) h.getRange(fila + 2, 1, 1, valores.length).setValues([valores]);
+    else h.appendRow(valores);
+    return COLS.map(c => txt_(valores[cab.indexOf(c)]));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Junta varias fichas del mismo libro en una: suma formatos, completa datos y pasa lecturas y apuntes */
+function unificarLibros(principal, otros) {
+  const lock = dbLock_(); lock.waitLock(30000);
+  try {
+    const h = hoja_(), datos = h.getDataRange().getValues(), cab = datos[0], c = n => cab.indexOf(n);
+    const ids = datos.map(r => String(r[0])), ip = ids.indexOf(String(principal));
+    if (ip < 1) throw new Error('No encuentro la ficha principal');
+    const P = datos[ip].slice();
+    const filas = otros.map(id => ids.indexOf(String(id))).filter(i => i > 0 && i !== ip);
+    const fmts = [], notas = [];
+    const addF = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean)
+      .forEach(x => { if (!fmts.some(y => y.toLowerCase() === x.toLowerCase())) fmts.push(x); });
+    addF(P[c('formato')]); if (P[c('notas')]) notas.push(P[c('notas')]);
+    filas.forEach(i => { const O = datos[i];
+      cab.forEach((col, k) => { if (['id','formato','notas','titulo','actualizado','revisar'].indexOf(col) >= 0) return;
+        if ((P[k] === '' || P[k] === null) && O[k] !== '' && O[k] !== null) P[k] = O[k]; });
+      addF(O[c('formato')]); if (O[c('notas')] && notas.indexOf(O[c('notas')]) < 0) notas.push(O[c('notas')]); });
+    P[c('formato')] = fmts.join(' / '); P[c('notas')] = notas.join(' · '); P[c('actualizado')] = new Date();
+    h.getRange(ip + 1, 1, 1, cab.length).setValues([P]);
+    const otrosIds = filas.map(i => String(datos[i][0]));
+    reasignar_(hojaLe_(), 'libro_id', otrosIds, principal);
+    reasignar_(hojaAp_(), 'libro_id', otrosIds, principal);
+    reasignar_(hojaAp_(), 'libro_rec_id', otrosIds, principal);
+    filas.sort((a, b) => b - a).forEach(i => h.deleteRow(i + 1));
+    limpiarLecturas_(principal);
+    return { ok: true, unidas: filas.length };
+  } finally { lock.releaseLock(); }
+}
+function reasignar_(h, col, otrosIds, nuevo) {
+  if (h.getLastRow() < 2) return;
+  const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0], k = cab.indexOf(col); if (k < 0) return;
+  const r = h.getRange(2, k + 1, h.getLastRow() - 1, 1), v = r.getValues(); let cambio = false;
+  v.forEach(x => { if (otrosIds.indexOf(String(x[0])) >= 0) { x[0] = Number(nuevo); cambio = true; } });
+  if (cambio) r.setValues(v);
+}
+/** Tras unificar: quita lecturas repetidas del mismo lector (mismo estado y fechas) y pendientes de un libro ya leído */
+function limpiarLecturas_(libroId) {
+  const h = hojaLe_(); if (h.getLastRow() < 2) return;
+  const v = h.getRange(2, 1, h.getLastRow() - 1, LE_COLS.length).getValues();
+  const I = n => LE_COLS.indexOf(n), mias = [];
+  v.forEach((r, i) => { if (String(r[I('libro_id')]) === String(libroId)) mias.push({ i: i, r: r }); });
+  const borrar = [], vistas = {};
+  mias.forEach(x => { const r = x.r, lector = r[I('lector')], est = r[I('estado')];
+    if (est === 'Pendiente' && mias.some(y => y.r[I('lector')] === lector && y.r[I('estado')] === 'Leído')) { borrar.push(x.i); return; }
+    const k = [lector, est, txt_(r[I('fecha_inicio')]), txt_(r[I('fecha_fin')])].join('|');
+    if (vistas[k] !== undefined) { const a = mias.find(y => y.i === vistas[k]);
+      const info = q => (q.r[I('valoracion')] ? 1 : 0) + (q.r[I('opinion')] ? 1 : 0);
+      if (info(x) > info(a)) { borrar.push(a.i); vistas[k] = x.i; } else borrar.push(x.i);
+    } else vistas[k] = x.i; });
+  borrar.sort((a, b) => b - a).forEach(i => h.deleteRow(i + 2));
+}
+
+function deleteBook(id) {
+  const lock = dbLock_();
+  lock.waitLock(20000);
+  try {
+    const h = hoja_();
+    const ids = h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+    const i = ids.indexOf(String(id));
+    if (i >= 0) h.deleteRow(i + 2);
+    return i >= 0;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Busca libros para "Añadir": primero Open Library (Google Books bloquea a Apps Script sin clave) */
+function buscarGoogleBooks(q) { return buscarLibros(q); }
+function buscarLibros(q) {
+  q = String(q || '').trim();
+  if (!q) return [];
+  const limpio = q.replace(/[-\s]/g, '');
+  const esIsbn = /^\d{9}[\dXx]$|^\d{13}$/.test(limpio);
+  const campos = '&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,language,subject&limit=12';
+  const url = 'https://openlibrary.org/search.json?' + (esIsbn ? 'isbn=' + limpio : 'q=' + encodeURIComponent(q)) + campos;
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { 'User-Agent': 'MiBiblioteca/1.0 (Apps Script)' } });
+  if (res.getResponseCode() !== 200) return [];
+  const idi = { spa: 'Español', eng: 'Inglés', fre: 'Francés', ita: 'Italiano', por: 'Portugués', cat: 'Catalán' };
+  const docs = JSON.parse(res.getContentText()).docs || [];
+  docs.sort((x, y) => ((y.language || []).indexOf('spa') >= 0) - ((x.language || []).indexOf('spa') >= 0) || (!!y.cover_i) - (!!x.cover_i));
+  return docs.map(d => {
+    const lang = d.language || [];
+    return {
+      titulo: d.title + (d.subtitle ? '. ' + d.subtitle : ''),
+      autor: (d.author_name || []).join(', '),
+      genero: '',
+      anio: d.first_publish_year || '',
+      paginas: d.number_of_pages_median || '',
+      isbn: esIsbn ? limpio : ((d.isbn || []).find(x => x.length === 13) || (d.isbn || [])[0] || ''),
+      idioma: lang.indexOf('spa') >= 0 ? 'Español' : (lang.length === 1 ? (idi[lang[0]] || '') : ''),
+      portada: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : ''
+    };
+  });
+}
+
+
+/* ---------- IMÁGENES (portadas, infografías y cómics) en tu Drive ---------- */
+function carpetaImg_() {
+  const cfg = getConfig_();
+  if (cfg.carpeta_imagenes) { try { return DriveApp.getFolderById(cfg.carpeta_imagenes); } catch (e) {} }
+  const f = DriveApp.createFolder('Biblioteca - Imágenes');
+  setConfig('carpeta_imagenes', f.getId());
+  return f;
+}
+function guardarImagen_(blob) {
+  const f = carpetaImg_().createFile(blob);
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+  return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w800';
+}
+/** Sube una imagen (base64) y devuelve su enlace */
+function subirImagen(nombre, mime, base64) {
+  return guardarImagen_(Utilities.newBlob(Utilities.base64Decode(base64), mime || 'image/jpeg', nombre || ('imagen-' + Date.now() + '.jpg')));
+}
+/** Trae una imagen de un enlace: imagen directa, o la foto principal (og:image) de una página (Amazon, Casa del Libro…) */
+function imagenDeUrl(url) {
+  url = String(url || '').trim(); if (!/^https?:/i.test(url)) url = 'https://' + url;
+  if (/googleusercontent\.com\/d\//.test(url)) return url;
+  const d = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/);
+  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w800';
+  const op = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36' } };
+  let r = UrlFetchApp.fetch(url, op), ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+  if (!/image/i.test(ct)) {
+    const html = r.getContentText();
+    const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ||
+              html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+    if (!m) throw new Error('No he encontrado ninguna imagen en esa página');
+    r = UrlFetchApp.fetch(m[1].replace(/&amp;/g, '&'), op);
+    ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+    if (!/image/i.test(ct)) throw new Error('No he podido descargar la imagen de esa página');
+  }
+  return guardarImagen_(r.getBlob().setName('web-' + Date.now() + '.' + ((ct.split('/')[1] || 'jpg').split(';')[0])));
+}
+
+return { getAll, saveLectura, deleteLectura, savePrompt, saveApunte, saveApuntesLote, deleteApunte, setConfig, saveBook, unificarLibros, deleteBook, buscarLibros, buscarGoogleBooks, subirImagen, imagenDeUrl };
+})();
+
+/* ---------- Lo que llama la página de la Biblioteca ----------
+ * ⚡ getAll va con caché (se renueva al guardar desde la app o si la hoja cambia por fuera) y viaja como texto.
+ * Cada escritura marca la Biblioteca como cambiada (marcaEscrito_ está en Code.gs). */
+function bib_getAll() { const k = 'BA' + verBib_(); let s = cacheLeer_(k); if (!s) { s = JSON.stringify(BIB.getAll()); cacheGuardar_(k, s); } return s; }
+function bib_saveLectura(le) { const r = BIB.saveLectura(le); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_deleteLectura(id) { const r = BIB.deleteLectura(id); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_savePrompt(p) { const r = BIB.savePrompt(p); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_saveApunte(ap) { const r = BIB.saveApunte(ap); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_saveApuntesLote(lista) { const r = BIB.saveApuntesLote(lista); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_deleteApunte(id) { const r = BIB.deleteApunte(id); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_setConfig(clave, valor) { const r = BIB.setConfig(clave, valor); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_saveBook(libro) { const r = BIB.saveBook(libro); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_unificarLibros(principal, otros) { const r = BIB.unificarLibros(principal, otros); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_deleteBook(id) { const r = BIB.deleteBook(id); dbFlush_(); marcaEscrito_('B'); return r; }
+function bib_buscarLibros(q) { return BIB.buscarLibros(q); }
+function bib_buscarGoogleBooks(q) { return BIB.buscarGoogleBooks(q); }
+function bib_subirImagen(nombre, mime, base64) { return BIB.subirImagen(nombre, mime, base64); }
+function bib_imagenDeUrl(url) { return BIB.imagenDeUrl(url); }
+
 /* ===================== Cambios para la web (sustituyen a las funciones de arriba) ===================== */
 
 /* ---------- En la web entras con tu cuenta de Google: la base de datos ya solo te deja a ti ---------- */
@@ -1704,9 +2133,11 @@ function bajarTabla_(nombre) {
     RAW_[nombre] = L; delete DB_[nombre];
   });
 }
+/* En la página de la Biblioteca (CONF.solo = 'B') solo se cargan sus tablas: la familia no ve Conocimientos */
 var TODAS_ = Object.keys(DB_DEF_).filter(function (n) { return DB_DEF_[n].tabla; });
+function tablas_() { return CONF.solo ? TODAS_.filter(function (n) { return DB_DEF_[n].grupo === CONF.solo; }) : TODAS_; }
 function cargar_(fresco) {
-  var faltan = TODAS_.filter(function (n) { return fresco || (!DB_[n] && !RAW_[n]); });
+  var faltan = tablas_().filter(function (n) { return fresco || (!DB_[n] && !RAW_[n]); });
   return Promise.all(faltan.map(bajarTabla_));
 }
 function recargarTodo_() { DB_ = {}; RAW_ = {}; SALIDA_ = []; TRABAJOS_ = []; VIEJO_ = false; return cargar_(true); }
@@ -1730,9 +2161,50 @@ function enviar_() {
   return p;
 }
 
+/* ---------- 📚 Biblioteca ---------- */
+function bib_getAll() { return JSON.stringify(BIB.getAll()); }
+var IDIOMAS_ = { spa: 'Español', eng: 'Inglés', fre: 'Francés', ita: 'Italiano', por: 'Portugués', cat: 'Catalán' };
+function bib_buscarLibros(q) {   // Open Library, directamente desde la página
+  q = String(q || '').trim(); if (!q) return [];
+  var limpio = q.replace(/[-\s]/g, ''), esIsbn = /^\d{9}[\dXx]$|^\d{13}$/.test(limpio);
+  var campos = '&fields=title,subtitle,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,language,subject&limit=12';
+  return fetch('https://openlibrary.org/search.json?' + (esIsbn ? 'isbn=' + limpio : 'q=' + encodeURIComponent(q)) + campos)
+    .then(function (r) { return r.ok ? r.json() : { docs: [] }; }, function () { return { docs: [] }; })
+    .then(function (j) {
+      var docs = j.docs || [];
+      docs.sort(function (x, y) { return ((y.language || []).indexOf('spa') >= 0) - ((x.language || []).indexOf('spa') >= 0) || (!!y.cover_i) - (!!x.cover_i); });
+      return docs.map(function (d) {
+        var lang = d.language || [];
+        return { titulo: d.title + (d.subtitle ? '. ' + d.subtitle : ''), autor: (d.author_name || []).join(', '), genero: '',
+          anio: d.first_publish_year || '', paginas: d.number_of_pages_median || '',
+          isbn: esIsbn ? limpio : ((d.isbn || []).find(function (x) { return x.length === 13; }) || (d.isbn || [])[0] || ''),
+          idioma: lang.indexOf('spa') >= 0 ? 'Español' : (lang.length === 1 ? (IDIOMAS_[lang[0]] || '') : ''),
+          portada: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '' };
+      });
+    });
+}
+function bib_buscarGoogleBooks(q) { return bib_buscarLibros(q); }
+function bib_subirImagen(nombre, mime, base64) {
+  var u8 = bytes_(base64); mime = mime || 'image/jpeg';
+  var ruta = 'bib/' + Date.now().toString(36) + '-' + nombreSeguro_(nombre || ('imagen.' + (mime.split('/')[1] || 'jpg')));
+  return SB.storage.from(BUCKET_IMG_).upload(ruta, new Blob([u8], { type: mime }), { contentType: mime, upsert: false }).then(function (r) {
+    if (r && r.error) throw new Error('No se ha podido subir la imagen: ' + r.error.message);
+    return SB.storage.from(BUCKET_IMG_).getPublicUrl(ruta).data.publicUrl;
+  });
+}
+function bib_imagenDeUrl(u) {
+  u = String(u || '').trim(); if (!/^https?:/i.test(u)) u = 'https://' + u;
+  if (/googleusercontent\.com\/d\//.test(u) || u.indexOf(CONF.url + '/storage/') === 0) return u;
+  var d = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/);
+  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w800';
+  return funcion_({ accion: 'imagen', url: u, bib: true }).then(function (r) { return r.resultado; });
+}
+var BIB_API_ = ['getAll', 'saveLectura', 'deleteLectura', 'savePrompt', 'saveApunte', 'saveApuntesLote', 'deleteApunte', 'setConfig', 'saveBook', 'unificarLibros', 'deleteBook', 'buscarLibros', 'buscarGoogleBooks', 'subirImagen', 'imagenDeUrl'];
+
 /* ---------- Las funciones que llama la página (las mismas que permitía la app de Apps Script) ---------- */
 var API_ = {};
 PERMITIDAS_.forEach(function (fn) { API_[fn] = eval(fn); });
+BIB_API_.forEach(function (fn) { API_['bib_' + fn] = eval('bib_' + fn); });
 API_.probarGemini = function () { return funcion_({ accion: 'probar' }).then(function (r) { return r.resultado; }); };
 
 var COLA_ = Promise.resolve();
@@ -1766,7 +2238,7 @@ function ejecutar_(fn, args, reintento) {
 
 /* ---------- Tiempo real: lo que cambia fuera (Claude, Cooking, la app de Apps Script) entra solo ---------- */
 var TABLA_A_HOJA_ = {};
-TODAS_.forEach(function (n) { TABLA_A_HOJA_[DB_DEF_[n].tabla] = n; });
+
 function aplicarCambio_(tabla, ev) {
   var nombre = TABLA_A_HOJA_[tabla]; if (!nombre) return false;
   var st = DB_[nombre];
@@ -1790,7 +2262,8 @@ function aplicarCambio_(tabla, ev) {
 }
 var CAMBIO_T_ = null;
 function escuchar_() {
-  var canal = SB.channel('conocimientos');
+  tablas_().forEach(function (n) { TABLA_A_HOJA_[DB_DEF_[n].tabla] = n; });
+  var canal = SB.channel(CONF.solo ? 'biblioteca' : 'conocimientos');
   Object.keys(TABLA_A_HOJA_).forEach(function (t) {
     canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, function (ev) {
       enFila_(function () {

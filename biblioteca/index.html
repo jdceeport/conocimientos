@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+:root{--bg:#f6f1e9;--card:#fffdf9;--ink:#2b211b;--soft:#7a6a5d;--line:#e6dccf;--acc:#8a4b2a;--acc2:#c9853f;
+--leido:#2f7d4f;--leyendo:#c9853f;--pend:#4a6fa5;--aband:#9a8f86;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:650;flex:1;font-family:Georgia,serif;cursor:pointer}
+header .tnav{display:none;gap:4px}header .tnav button{background:none;border:0;color:#fff;opacity:.75;font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;cursor:pointer}
+header .tnav button.on{opacity:1;background:rgba(255,255,255,.18);font-weight:600}
+@media(min-width:800px){header .tnav{display:flex}nav{display:none!important}.fab{bottom:24px!important}main{padding-bottom:40px!important}}
+.volver{display:inline-flex;align-items:center;gap:6px;border:0;background:#eee4d8;border-radius:20px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 10px}
+.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ap{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:6px;display:flex;gap:8px;align-items:flex-start}
+.ap .tx{flex:1;line-height:1.4}.ap .txt{white-space:pre-wrap}.ap .pg{color:var(--soft);font-size:12px}.ap .del{border:0;background:none;color:#b3412e;cursor:pointer;font-size:16px}
+.ap.frase .tx{font-family:Georgia,serif;font-style:italic}
+.ap.cuento .tit{font-weight:700;font-family:Georgia,serif;margin-bottom:3px}.ap .mor{margin-top:6px;font-style:italic;color:var(--acc)}
+.ap .mas{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;font:inherit;font-size:13px;text-decoration:underline}
+.quote{font-family:Georgia,serif;font-size:17px;font-style:italic;line-height:1.45}
+.sec{font-weight:700;margin:14px 0 6px;font-size:14px}
+.addrow{display:flex;gap:6px;margin-bottom:6px}.addrow input,.addrow textarea{flex:1}
+
+header .sync{font-size:12px;opacity:.8}
+main{padding:12px 12px 96px;max-width:900px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 0 10px;font-size:11px;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button span{font-size:20px}
+nav button.on{color:var(--acc);font-weight:600}
+.fab{position:fixed;right:18px;bottom:78px;width:56px;height:56px;border-radius:50%;border:0;background:var(--acc2);color:#fff;font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:7;cursor:pointer}
+h2{font-family:Georgia,serif;font-size:18px;margin:18px 4px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;cursor:pointer}
+.stat b{display:block;font-size:24px;font-family:Georgia,serif}
+.stat small{color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.card img,.ph{width:44px;height:64px;object-fit:cover;border-radius:4px;flex:none;background:linear-gradient(135deg,#d9c7b0,#b99b7c);display:flex;align-items:center;justify-content:center;color:#fff;font-family:Georgia,serif;font-size:20px}
+.card .t{font-weight:600;line-height:1.25;word-break:break-word}
+.card .a{color:var(--soft);font-size:13px;margin-top:2px}
+.card .m{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.card .x{flex:1;min-width:0}
+.b{font-size:11px;padding:2px 7px;border-radius:20px;background:#eee4d8;color:var(--ink);white-space:nowrap}
+.b.Leído{background:var(--leido);color:#fff}.b.Leyendo{background:var(--leyendo);color:#fff}
+.b.Pendiente{background:var(--pend);color:#fff}.b.Abandonado{background:var(--aband);color:#fff}
+.b.sus{background:#f7e3c4;color:#8a4b2a}
+.b.warn{background:#f3d9c4;color:#8a4b2a}
+.stars{color:#d49a2a;letter-spacing:1px;font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.bar select{flex:1;min-width:120px;width:auto}
+.search{position:relative;margin-bottom:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--acc);color:#fff;border-radius:20px;padding:4px 10px;font-size:13px;margin:0 6px 8px 0}
+.chip button{background:none;border:0;color:#fff;font-size:15px;cursor:pointer;padding:0}
+.btn{white-space:nowrap;border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:#eee4d8;color:var(--ink)}.btn.ok{background:var(--leido)}.btn.del{background:#b3412e}
+.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.muted{color:var(--soft);font-size:13px}
+.prog{height:12px;border-radius:8px;background:#eee4d8;overflow:hidden;margin:8px 0}
+.prog div{height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.hb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.hb .l{width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .v{flex:1;background:#eee4d8;border-radius:6px;height:16px;overflow:hidden}
+.hb .v div{height:100%;background:var(--acc2)}
+.hb .n{width:34px;text-align:right;color:var(--soft)}
+.modal{position:fixed;inset:0;background:rgba(30,20,10,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.caja{background:var(--bg);width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;overflow:hidden;transition:max-width .2s,max-height .2s}
+.sheet{overflow:auto;padding:6px 16px 16px;flex:1;min-height:0}
+@media(min-width:700px){.modal{align-items:center}.caja{border-radius:18px}}
+.sheet h3{margin:0 0 10px;font-family:Georgia,serif;font-size:1.27em}
+.tb{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:8px 10px 2px;flex-wrap:wrap}
+.tb .grp{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card)}
+.tb button{border:0;background:none;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink)}
+.tb .grp button+button{border-left:1px solid var(--line)}.tb button.on{background:var(--acc);color:#fff}
+.tb .x{font-size:18px;line-height:1;padding:4px 10px}
+@media(max-width:520px){.tb .lbl{display:none}.tb button{padding:6px 12px;font-size:15px}}
+.modal.grande{align-items:center}.modal.grande .caja{max-width:1000px;width:96%;max-height:96vh;border-radius:16px}
+.modal.completa .caja{max-width:none;width:100%;height:100%;max-height:100vh;border-radius:0}
+.modal.completa .sheet,.modal.grande .sheet{padding:8px 4% 24px}
+.caja.t1 .sheet{font-size:17px}.caja.t2 .sheet{font-size:19.5px}.caja.t3 .sheet{font-size:22px}
+.caja.t1 .carta,.caja.t2 .carta{font-size:1.2em}
+.mdt{font-size:.88em!important}.ap .pg{font-size:.82em}
+.f{margin-bottom:10px}.f label{display:block;font-size:12px;color:var(--soft);margin:0 0 3px 2px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 6px;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rate button{border:0;background:none;font-size:28px;color:#d6c8b6;cursor:pointer;padding:0 2px}
+.rate button.on{color:#d49a2a}
+.gb{display:flex;gap:10px;padding:8px;border-radius:10px;background:var(--card);border:1px solid var(--line);margin-bottom:6px;cursor:pointer}
+.gb img{width:40px;height:58px;object-fit:cover;border-radius:3px}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#2b211b;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.dup{background:#f3d9c4;border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.letra{position:sticky;top:52px;background:var(--bg);font-weight:700;color:var(--acc);padding:6px 4px;font-family:Georgia,serif}
+.sx{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.sx>summary{padding:11px 12px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+.sx>summary::-webkit-details-marker{display:none}.sx>summary::after{content:'▸';margin-left:auto;color:var(--soft);transition:.2s}.sx[open]>summary::after{transform:rotate(90deg)}
+.sx .cnt{background:var(--acc2);color:#fff;border-radius:10px;font-size:11px;padding:1px 7px}.sxb{padding:0 12px 12px}
+.ap .tit{font-weight:700;margin-bottom:2px}
+.panel.idea{background:linear-gradient(135deg,#fff7ea,#fdebd3);border-color:#efd2a9}
+.md{line-height:1.5}.md p{margin:6px 0}.md ul,.md ol{margin:6px 0;padding-left:20px}.md .mdh{font-weight:700;font-family:Georgia,serif;margin:12px 0 6px}.md .h1{font-size:18px}.md .h2{font-size:16px;color:var(--acc)}.md .h3{font-size:15px}
+.tw{overflow-x:auto;margin:8px 0}.mdt{border-collapse:collapse;font-size:13px;min-width:100%}.mdt th,.mdt td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.mdt th{background:#efe4d6}
+.mmw{background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:10px}
+.mm{margin:3px 0}.mm summary{cursor:pointer;padding:4px 8px;border-radius:8px;display:inline-block}.mmh{margin-left:16px;border-left:2px solid #e3d3bf;padding-left:8px}
+.mm.d0>summary{background:var(--acc);color:#fff;font-weight:700}.mm.d1>summary{background:#d9a066;color:#fff;font-weight:600}.mm.d2>summary{background:#f1dcc2;font-weight:600}
+.mm.hoja{padding:3px 8px;font-size:14px}.mm.hoja::before{content:'• ';color:var(--acc2)}
+.chk{display:flex;gap:8px;align-items:flex-start;flex:1;cursor:pointer}.chk input{width:auto;margin-top:3px}.ap.plan.ok span{text-decoration:line-through;color:var(--soft)}
+.resp{margin-top:6px}.resp summary{cursor:pointer;color:var(--acc);font-size:13px}
+.est{position:fixed;inset:0;background:rgba(30,20,10,.92);z-index:35;display:none;align-items:center;justify-content:center;padding:18px}.est.on{display:flex}
+.estIn{width:100%;max-width:520px;color:#fff}.estIn .muted{color:#d9c9b5}
+.carta{background:#fffdf9;color:var(--ink);border-radius:18px;min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;font-size:19px;line-height:1.45;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:Georgia,serif}
+.carta.vuelta{background:#fdf0dd}.fin{text-align:center;background:#fffdf9;color:var(--ink);border-radius:18px;padding:26px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}
+.pbar .pt{font-weight:700;margin-right:4px}.pch{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fffaf2}
+.pch .pn{padding:5px 10px;cursor:pointer;font-size:13px}.pch .pn small{color:var(--soft)}.pch button{border:0;border-left:1px solid var(--line);background:#f3e6d4;padding:5px 9px;cursor:pointer}
+.pbar .pver{margin-left:auto;border:0;background:none;color:var(--acc);cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
+.prtxt{white-space:pre-wrap;background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82em;line-height:1.45;max-height:60vh;overflow:auto}
+.sxa{display:flex;justify-content:flex-end;gap:6px;margin:-2px 0 8px}.sxa button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--soft)}
+.sxa button:hover{color:var(--acc);border-color:var(--acc2)}
+#printArea{display:none}
+@media print{body.imprimiendo>*:not(#printArea){display:none!important}body.imprimiendo #printArea{display:block!important}
+ body{background:#fff}#printArea{font-family:Georgia,serif;color:#111;font-size:12pt;padding:0 6mm}#printArea h1{font-size:20pt;margin:0 0 2mm}
+ #printArea .pa{color:#555;margin-bottom:5mm}#printArea h2{font-size:14pt;border-bottom:1px solid #aaa;padding-bottom:1mm;margin:7mm 0 3mm;page-break-after:avoid}
+ #printArea .pimg{float:right;height:40mm;margin:0 0 3mm 5mm}#printArea table{border-collapse:collapse;width:100%;font-size:10pt}#printArea td,#printArea th{border:1px solid #999;padding:3px 5px;vertical-align:top}
+ #printArea th{background:#eee}#printArea tr{page-break-inside:avoid}#printArea .mdh{font-weight:bold;margin:4mm 0 2mm}}
+.yo{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:20px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.quien{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.quien button{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:20px 10px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;color:var(--ink)}
+.quien button .av{display:block;font-size:34px;margin-bottom:6px}.quien button.on{border-color:var(--acc);background:#fbefe2}
+.b.fam{background:#e4eef7;color:#1f3550}.b.vx{background:var(--acc);color:#fff}
+.mil{background:#fff7ea;border:1px solid #efd2a9;border-radius:12px;padding:12px;margin-bottom:12px}
+.lgrp{margin-bottom:10px}.lgrp .ln{font-weight:700;margin:6px 0 4px}
+.fmts{display:flex;flex-wrap:wrap;gap:6px}.fmts button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.fmts button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.dg{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:12px;background:var(--card)}
+.dg .dop{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px}.dg .dop .card{flex:1;margin:0}
+.dg .dop label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--soft);min-width:58px;padding-top:12px}
+.dg .dop input{width:auto}
+.zoom{position:fixed;inset:0;background:rgba(20,12,6,.92);z-index:40;display:none;overflow:hidden;touch-action:none;user-select:none}
+.zoom.on{display:block}
+.zoom img{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#fff;cursor:grab;max-width:none;-webkit-user-drag:none}
+.zoom img.arr{cursor:grabbing}
+.ztb{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:rgba(0,0,0,.55);border-radius:12px;padding:5px;z-index:2}
+.ztb button{border:0;background:none;color:#fff;font:inherit;font-size:18px;min-width:40px;height:36px;border-radius:8px;cursor:pointer}
+.ztb button:hover{background:rgba(255,255,255,.15)}.ztb .zp{font-size:13px;min-width:56px}
+.zhint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);color:#d9c9b5;font-size:12px;background:rgba(0,0,0,.45);padding:5px 12px;border-radius:12px;pointer-events:none}
+.cambia{margin-right:2px}@media(max-width:520px){.cambia .lbl{display:none}}
+.loading{text-align:center;padding:60px 0;color:var(--soft)}
+.more{display:block;margin:10px auto}
+</style>
+<title>Mi Biblioteca</title>
+<meta name="theme-color" content="#8a4b2a">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><link rel="manifest" href="manifest.json">
+<style>
+.entrada{position:fixed;inset:0;z-index:200;background:#f6f1e9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.entrada h1{margin:0;font-size:24px;color:#2b211b}.entrada p{margin:0;color:#7a6a5d;max-width:340px;line-height:1.5}
+.entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6dccf;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer}
+.entrada .sec{background:none;border:1px solid #e6dccf;border-radius:10px;padding:8px 14px;cursor:pointer}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../servidor.js?v=c7f6f53e"></script>
+<script src="../arranque_bib.js?v=c7f6f53e"></script>
+</head>
+<body>
+<div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>
+<header><h1 onclick="ir('inicio')">📚 Mi Biblioteca</h1>
+<div class="tnav"><button data-v="inicio" class="on" onclick="ir('inicio')">🏠 Inicio</button><button data-v="libros" onclick="ir('libros',RESET)">📖 Libros</button><button data-v="autores" onclick="ir('autores')">✍️ Autores</button><button data-v="apuntes" onclick="ir('apuntes')">💡 Apuntes</button><button data-v="stats" onclick="ir('stats')">📊 Estadísticas</button></div>
+<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
+<main id="main"><div class="loading">Cargando tu biblioteca…</div></main>
+<button class="fab" onclick="abrirNuevo()" title="Añadir libro">+</button>
+<nav>
+  <button data-v="inicio" class="on" onclick="ir('inicio')"><span>🏠</span>Inicio</button>
+  <button data-v="libros" onclick="ir('libros',RESET)"><span>📖</span>Libros</button>
+  <button data-v="autores" onclick="ir('autores')"><span>✍️</span>Autores</button>
+  <button data-v="apuntes" onclick="ir('apuntes')"><span>💡</span>Apuntes</button>
+  <button data-v="stats" onclick="ir('stats')"><span>📊</span>Estadísticas</button>
+</nav>
+<div class="modal" id="modal" onclick="if(event.target===this)cerrar()"><div class="caja" id="caja">
+  <div class="tb">
+    <div class="grp" title="Tamaño del texto"><button onclick="letra(-1)">A−</button><button onclick="letra(1)">A+</button></div>
+    <div class="grp" title="Tamaño de la ventana"><button data-t="normal" onclick="tam('normal')">▭<span class="lbl"> Normal</span></button><button data-t="grande" onclick="tam('grande')">⬜<span class="lbl"> Grande</span></button><button data-t="completa" onclick="tam('completa')">⛶<span class="lbl"> Completa</span></button></div>
+    <button class="x" title="Cerrar" onclick="cerrar()">✕</button>
+  </div>
+  <div class="sheet" id="sheet"></div></div></div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+<div class="est" id="est"><div class="estIn" id="estIn"></div></div>
+<div class="zoom" id="zoom"><div class="ztb"><button title="Alejar" onclick="zBoton(1/1.4)">−</button><button class="zp" id="zPct" title="Ajustar a pantalla" onclick="zAjustar()">100%</button><button title="Acercar" onclick="zBoton(1.4)">+</button><button title="Cerrar (Esc)" onclick="zCerrar()">✕</button></div>
+<img id="zoomImg" draggable="false" alt=""><div class="zhint" id="zHint">Rueda o pellizco para hacer zoom · arrastra para moverte · doble clic para acercar</div></div>
+
+<script>
+window.APPS_OK=[];window.ERRS=[];
+window.addEventListener('error',function(e){
+  window.ERRS.push((e.message||'Error')+' | archivo: '+String(e.filename||'?').split('/').pop().slice(0,60)+' | línea '+e.lineno+', col '+e.colno);
+  setTimeout(function(){var m=document.getElementById('main');if(m&&!(window.LIBROS_OK))m.innerHTML='<div class="panel"><b>⚠️ No se ha podido cargar la biblioteca</b><div class="muted" style="margin:8px 0;word-break:break-word">'+window.ERRS.join('<br>')+'<br><br>Partes cargadas: '+(window.APPS_OK.join(', ')||'ninguna')+'</div><button class="btn" onclick="location.reload()">🔄 Reintentar</button></div>'},300);
+});
+</script>
+<script>
+let COLS=[], LIBROS=[], CFG={objetivo_anual:12}, VISTA='inicio', AP_COLS=[], APUNTES=[], PROMPTS=[];
+let LE_COLS=[], LECTURAS=[], LECTORES=['Juan Diego'], YO='';
+try{YO=localStorage.getItem('bib_yo')||''}catch(e){}
+const RESET={estado:'',situacion:'',formato:'',autor:'',q:'',revisar:false,lector:'',limite:60};
+const TIPOS={idea:'💎 Idea central',infografia:'🖼️ Infografía',resumen:'📝 Resumen',ensenanza:'💡 Enseñanza',concepto:'🧩 Concepto',frase:'💬 Frase',cuento:'📖 Cuento',plan:'📅 Plan',mapa:'🗺️ Mapa mental',pregunta:'❓ Autoevaluación',flashcard:'🃏 Flashcard',comic:'🎨 Cómic',recomendado:'📚 Recomendado'};
+const F={q:'',estado:'',situacion:'',formato:'',orden:'titulo',autor:'',revisar:false,limite:60};
+const ESTADOS=['Leyendo','Pendiente','Leído','Abandonado'];
+const SITUACIONES=['Lo tengo','Suscripción','Por comprar','Por conseguir','Regalado / vendido'];
+const PLATAFORMAS=['Audible','Storytel','Kindle Unlimited','Spotify','Podimo','Nextory','eBiblio','Biblioteca pública'];
+const HOY=()=>new Date().toISOString().slice(0,10);
+const ANIO=new Date().getFullYear();
+
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const estrellas=n=>n?'★'.repeat(+n)+'☆'.repeat(5-n):'';
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+/* En la app unida, las funciones del servidor de la Biblioteca se llaman bib_… */
+function run(fn,...args){return SERVIDOR.llamar('bib_'+fn,args)}
+function aObj(r){const o={};COLS.forEach((c,i)=>o[c]=r[i]);o._n=norm(o.titulo+' '+o.autor+' '+o.serie+' '+o.genero+' '+o.notas+' '+(o.plataforma||''));return o}
+/* ---------- formatos ---------- */
+const FORMATOS=['Papel','EPUB','PDF','Kindle','Audiolibro','DOC','DOCX','MOBI'];
+const ICO_F={Papel:'📕',EPUB:'📱',PDF:'📄',Kindle:'📗',Audiolibro:'🎧',DOC:'📝',DOCX:'📝',MOBI:'📘',Podcast:'🎙️'};
+function canonF(f){f=String(f||'').trim();const m=[...FORMATOS,'Podcast','RAR','LRF'].find(x=>x.toLowerCase()===f.toLowerCase());return m||f}
+function listaF(s){const o=[];String(s||'').split('/').map(canonF).filter(Boolean).forEach(f=>{if(!o.includes(f))o.push(f)});return o}
+function chipsF(s){const L=listaF(s);if(!L.length)return '';return `<span class="b" title="${esc(L.join(' · '))}">${L.map(f=>ICO_F[f]?ICO_F[f]+' '+f:f).join(' · ')}</span>`}
+function toggleF(f){const L=listaF(ED.formato);const i=L.indexOf(f);if(i>=0)L.splice(i,1);else L.push(f);ED.formato=L.join(' / ');const sc=$('sheet').scrollTop;formulario(!ED.id);$('sheet').scrollTop=sc}
+function otroF(){const v=prompt('¿Qué otro formato? (p. ej. RAR, LRF, Podcast)');if(v&&v.trim())toggleF(canonF(v))}
+function leObj(r){const o={};LE_COLS.forEach((c,i)=>o[c]=r[i]);return o}
+function lecDe(id,lector){return LECTURAS.filter(x=>String(x.libro_id)===String(id)&&(!lector||x.lector===lector)).sort((a,b)=>(+a.id)-(+b.id))}
+function estadoDe(L){if(!L.length)return '';if(L.some(x=>x.estado==='Leyendo'))return 'Leyendo';if(L.some(x=>x.estado==='Leído'))return 'Leído';return L[L.length-1].estado}
+/* Calcula, para el lector actual (YO), el estado, nota, fechas y nº de lecturas de cada libro, y quién más lo ha leído */
+function derivar(){
+  const idx={};LECTURAS.forEach(x=>(idx[x.libro_id]=idx[x.libro_id]||[]).push(x));
+  LIBROS.forEach(l=>{const T=(idx[l.id]||[]).sort((a,b)=>a.id-b.id),M=T.filter(x=>x.lector===YO);
+    l.estado=estadoDe(M);const leidas=M.filter(x=>x.estado==='Leído');l.veces=leidas.length;
+    const ult=leidas.slice().sort((a,b)=>String(b.fecha_fin).localeCompare(String(a.fecha_fin))||b.id-a.id)[0],act=M.find(x=>x.estado==='Leyendo');
+    l.valoracion=(act&&act.valoracion)||(ult&&ult.valoracion)||'';
+    l.fecha_inicio=act?act.fecha_inicio:(ult?ult.fecha_inicio:'');l.fecha_fin=ult?ult.fecha_fin:'';
+    const o={};T.filter(x=>x.lector!==YO&&(x.estado==='Leído'||x.estado==='Leyendo')).forEach(x=>{o[x.lector]=o[x.lector]||{n:0,ley:false};if(x.estado==='Leído')o[x.lector].n++;else o[x.lector].ley=true});
+    l.otros=o;});
+}
+function misLeidas(){return LECTURAS.filter(x=>x.lector===YO&&x.estado==='Leído')}
+function apObj(r){const o={};AP_COLS.forEach((c,i)=>o[c]=r[i]);return o}
+function apDe(id,tipo){return APUNTES.filter(a=>String(a.libro_id)===String(id)&&(!tipo||a.tipo===tipo)).sort((a,b)=>(+a.orden||+a.id)-(+b.orden||+b.id))}
+function volver(){return `<button class="volver" onclick="ir('inicio')">← Inicio</button>`}
+function porId(id){return LIBROS.find(l=>String(l.id)===String(id))}
+function anioFin(l){return l.fecha_fin?String(l.fecha_fin).slice(0,4):''}
+
+/* ---------- carga ---------- */
+function errorPantalla(msg){const m=$('main');if(m)m.innerHTML=`<div class="panel"><b>⚠️ No se ha podido cargar la biblioteca</b><div class="muted" style="margin:8px 0;word-break:break-word">${esc(msg)}</div><button class="btn" onclick="location.reload()">🔄 Reintentar</button></div>`}
+window.addEventListener('error',e=>{if(!LIBROS.length)errorPantalla((e.message||'Error')+(e.lineno?' (línea '+e.lineno+')':''))});
+/* ⚡ Carga: se ve AL INSTANTE con la copia guardada en este dispositivo y se pone al día por detrás */
+function aplicarDatos(d){COLS=d.cols;LIBROS=d.rows.map(aObj);CFG=d.config||CFG;AP_COLS=d.apCols||[];APUNTES=(d.apuntes||[]).map(apObj);PROMPTS=d.prompts||[];
+  LE_COLS=d.lecCols||[];LECTURAS=(d.lecturas||[]).map(leObj);LECTORES=String((d.config||{}).lectores||'Juan Diego').split(',').map(s=>s.trim()).filter(Boolean);
+  if(YO&&!LECTORES.includes(YO))YO=''}
+function cargar(despues){
+  $('sync').textContent='⟳';
+  let copia=null,pintado=false;
+  if(!LIBROS.length){try{copia=localStorage.getItem('bib_copia')}catch(e){}}
+  const mostrar=d=>{
+    aplicarDatos(d);window.LIBROS_OK=1;derivar();$('sync').textContent=LIBROS.length+' libros';pintaYo();
+    const ae=document.activeElement,escribiendo=ae&&ae.tagName==='INPUT'&&$('main').contains(ae),modal=$('modal').classList.contains('on');
+    if(!pintado){pintado=true;pintar();if(!YO)elegirYo();else if(despues)despues()}
+    else if(!escribiendo&&!modal)pintar();
+    else if(escribiendo&&VISTA==='inicio')buscaIni();
+  };
+  if(copia){try{mostrar(JSON.parse(copia))}catch(e){copia=null}}
+  const lento=setTimeout(()=>{if(!LIBROS.length){const m=$('main');if(m)m.innerHTML='<div class="loading">Está tardando más de lo normal…<br><br><button class="btn sec" onclick="location.reload()">🔄 Reintentar</button></div>'}},20000);
+  run('getAll').then(s=>{
+    clearTimeout(lento);
+    const txt=typeof s==='string'?s:JSON.stringify(s);
+    try{if(txt!==copia||!pintado)mostrar(JSON.parse(txt));else $('sync').textContent=LIBROS.length+' libros'}
+    catch(err){errorPantalla('Error al mostrar: '+(err.message||err)+' · '+String(err.stack||'').split('\n')[1]);return}
+    try{localStorage.setItem('bib_copia',txt)}catch(e){try{localStorage.removeItem('bib_copia')}catch(x){}}
+  }).catch(e=>{clearTimeout(lento);if(!pintado)errorPantalla('Error del servidor: '+(e.message||e));else toast('⚠️ No he podido actualizar: '+(e.message||e))});
+}
+
+function ir(v,extra){
+  VISTA=v; if(extra)Object.assign(F,extra);
+  document.querySelectorAll('nav button, .tnav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo(0,0); pintar();
+}
+function pintar(){({inicio:vInicio,libros:vLibros,autores:vAutores,stats:vStats,apuntes:vApuntes})[VISTA]()}
+
+/* ---------- tarjeta ---------- */
+function tarjeta(l){
+  const img=l.portada?`<img src="${esc(l.portada)}" loading="lazy">`:`<div class="ph">${esc(((l.titulo||'').match(/[A-Za-zÀ-ÿ0-9]/)||['?'])[0].toUpperCase())}</div>`;
+  const b=[];
+  if(l.estado)b.push(`<span class="b ${esc(l.estado)}">${esc(l.estado)}</span>`);
+  if(l.veces>1)b.push(`<span class="b vx" title="Veces que lo has leído">×${l.veces}</span>`);
+  const ot=Object.entries(l.otros||{});if(ot.length)b.push(`<span class="b fam" title="Otros lectores de casa">👥 ${ot.map(([n,v])=>esc(n)+(v.ley?' 📖':'')+(v.n>1?' ×'+v.n:'')).join(' · ')}</span>`);
+  if(l.situacion==='Suscripción')b.push(`<span class="b sus">🎧 ${esc(l.plataforma||'Suscripción')}</span>`);
+  else if(l.situacion&&l.situacion!=='Lo tengo')b.push(`<span class="b">${esc(l.situacion)}</span>`);
+  if(l.formato)b.push(chipsF(l.formato));
+  if(l.prestado_a)b.push(`<span class="b warn">🤝 ${esc(l.prestado_a)}</span>`);
+  if(l.serie)b.push(`<span class="b">${esc(l.serie)}${l.num_serie?' #'+esc(l.num_serie):''}</span>`);
+  if(l.valoracion)b.push(`<span class="stars">${estrellas(l.valoracion)}</span>`);
+  const na=APUNTES.filter(a=>String(a.libro_id)===String(l.id)).length; if(na)b.push(`<span class="b">💡 ${na}</span>`);
+  return `<div class="card" onclick="abrir(${l.id})">${img}<div class="x"><div class="t">${esc(l.titulo)}</div>
+  <div class="a">${esc(l.autor||'Autor desconocido')}</div><div class="m">${b.join('')}</div></div></div>`;
+}
+
+/* ---------- INICIO ---------- */
+function vInicio(){
+  const c=k=>LIBROS.filter(k).length;
+  const leyendo=LIBROS.filter(l=>l.estado==='Leyendo');
+  const esteAnio=misLeidas().filter(x=>String(x.fecha_fin).slice(0,4)==String(ANIO));
+  const obj=+CFG['objetivo_'+YO]||(YO==='Juan Diego'?+CFG.objetivo_anual:0)||12, pct=Math.min(100,Math.round(esteAnio.length/obj*100));
+  const casa=LECTURAS.filter(x=>x.estado==='Leyendo'&&x.lector!==YO);
+  const prestados=LIBROS.filter(l=>l.prestado_a);
+  const ultimosL=[...new Set(misLeidas().filter(x=>x.fecha_fin).sort((a,b)=>String(b.fecha_fin).localeCompare(String(a.fecha_fin))).map(x=>x.libro_id))].slice(0,5).map(porId).filter(Boolean);
+  $('main').innerHTML=`
+  <div class="search"><input id="qIni" placeholder="🔍 Busca en tu biblioteca: título, autor, saga, apuntes…" value="${esc(QI)}" autocomplete="off" oninput="QI=this.value;buscaIni()"></div>
+  <div id="resIni"></div><div id="iniResto">
+  <div class="muted" style="margin:2px 4px 8px">${av(YO)} Biblioteca de <b>${esc(YO)}</b> · <a href="#" onclick="elegirYo();return false">cambiar</a></div>
+  <div class="grid">
+    <div class="stat" onclick="ir('libros',RESET)"><b>${LIBROS.length}</b><small>libros en total</small></div>
+    <div class="stat" onclick="ir('libros',Object.assign({},RESET,{estado:'Leyendo'}))"><b>${leyendo.length}</b><small>leyendo ahora</small></div>
+    <div class="stat" onclick="ir('libros',Object.assign({},RESET,{estado:'Pendiente'}))"><b>${c(l=>l.estado==='Pendiente')}</b><small>pendientes</small></div>
+    <div class="stat" onclick="ir('libros',Object.assign({},RESET,{estado:'Leído'}))"><b>${c(l=>l.estado==='Leído')}</b><small>leídos</small></div>
+    <div class="stat" onclick="ir('libros',Object.assign({},RESET,{situacion:'Por comprar'}))"><b>${c(l=>l.situacion==='Por comprar'||l.situacion==='Por conseguir')}</b><small>por comprar / conseguir</small></div>
+    <div class="stat" onclick="ir('libros',Object.assign({},RESET,{situacion:'_prestados'}))"><b>${prestados.length}</b><small>prestados</small></div>
+  </div>
+
+  ${barraPrompts()}
+  <h2>📖 Leyendo ahora</h2>
+  ${leyendo.length?leyendo.map(l=>tarjeta(l)+`<div class="row" style="margin:-4px 0 12px 66px"><button class="btn ok sm" onclick="terminar(${l.id})">✅ Lo he terminado</button><button class="btn sec sm" onclick="cambiarEstado(${l.id},'Abandonado')">Abandonar</button></div>`).join(''):'<div class="muted">No tienes ningún libro empezado. ¿Te animas con uno?</div>'}
+
+  ${casa.length?`<h2>👪 En casa se está leyendo</h2>${casa.map(x=>{const l=porId(x.libro_id);return l?`<div class="card" onclick="abrir(${l.id})">${l.portada?`<img src="${esc(l.portada)}" loading="lazy">`:`<div class="ph">${av(x.lector)}</div>`}<div class="x"><div class="t">${esc(l.titulo)}</div><div class="a">${av(x.lector)} ${esc(x.lector)}${x.fecha_inicio?' · desde '+esc(String(x.fecha_inicio).slice(0,10)):''}</div></div></div>`:''}).join('')}`:''}
+  ${bloquePrompts()}
+  ${fraseDia()}
+  <h2>🎯 Reto ${ANIO}</h2>
+  <div class="panel"><div class="row" style="justify-content:space-between;align-items:center">
+    <div><b style="font-size:22px;font-family:Georgia">${esteAnio.length}</b> de ${obj} libros</div>
+    <button class="btn sec sm" onclick="cambiarObjetivo()">Cambiar objetivo</button></div>
+    <div class="prog"><div style="width:${pct}%"></div></div>
+    <div class="muted">${esteAnio.length>=obj?'¡Reto conseguido! 🎉':'Te faltan '+(obj-esteAnio.length)+'. Quedan '+Math.ceil((new Date(ANIO,11,31)-new Date())/864e5)+' días.'}</div>
+  </div>
+
+  <h2>🎲 ¿Qué leo ahora?</h2>
+  <div id="sug"></div>
+  <div class="row"><button class="btn sec sm" onclick="sugerir('Pendiente')">De mis pendientes</button><button class="btn sec sm" onclick="sugerir('sin')">De los que tengo sin leer</button></div>
+
+  ${prestados.length?`<h2>🤝 Prestados</h2>${prestados.map(tarjeta).join('')}`:''}
+  ${ultimosL.length?`<h2>✅ Tus últimos leídos</h2>${ultimosL.map(tarjeta).join('')}`:''}
+  </div>`;
+  sugerir('Pendiente',true);
+  buscaIni();
+}
+/* ---------- 🔍 Buscador del Inicio: resultados al momento, como en Conocimientos ---------- */
+let QI='';
+function buscaIni(){
+  const r=$('resIni'),resto=$('iniResto');if(!r)return;
+  const q=QI.trim();
+  if(q.length<2){r.innerHTML='';if(resto)resto.style.display='';return}
+  if(resto)resto.style.display='none';
+  const pal=norm(q).split(/\s+/).filter(Boolean),casa=t=>{t=norm(t);return pal.every(w=>t.includes(w))};
+  const libs=LIBROS.filter(l=>pal.every(w=>l._n.includes(w)));
+  const aps=APUNTES.filter(a=>casa(apTexto(a))).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>]+/g,' ').replace(/\s+/g,' ').trim();const i=Math.max(0,norm(t).indexOf(pal[0]||'')-60);return (i?'…':'')+t.slice(i,i+n)+(t.length>i+n?'…':'')};
+  let h='';
+  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
+  h+=`<h2>📖 Libros <span class="muted">${libs.length}${libs.length>30?' · enseño 30':''}</span></h2>`+(libs.length?libs.slice(0,30).map(tarjeta).join(''):'<div class="muted" style="margin:0 4px 8px">Ningún libro con eso.</div>');
+  h+=`<h2>💡 En tus apuntes <span class="muted">${aps.length}${aps.length>30?' · enseño 30':''}</span></h2>`+(aps.length?aps.slice(0,30).map(a=>{const l=porId(a.libro_id)||{};
+    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b></div>${esc(corto(apTexto(a),200))}</div></div>`}).join(''):'<div class="muted" style="margin:0 4px 8px">Nada en tus apuntes.</div>');
+  r.innerHTML=h;
+  try{marcarB(r,q)}catch(e){}
+}
+/* ---------- PROMPTS ---------- */
+function ultimos(){const m={};PROMPTS.forEach(p=>{if(!m[p.nombre]||+p.version>+m[p.nombre].version)m[p.nombre]=p});
+  const orden=[...new Set(PROMPTS.slice().sort((a,b)=>a.id-b.id).map(p=>p.nombre))];return orden.map(n=>m[n])}
+function versiones(n){return PROMPTS.filter(p=>p.nombre===n).sort((a,b)=>b.version-a.version)}
+function promptLibro(p,l){return String(p.texto).replace(/\[título\]/gi,l.titulo||'[título]').replace(/\[autor\]/gi,l.autor||'[autor]')}
+function barraPrompts(){
+  const u=ultimos(); if(!u.length)return '';
+  return `<div class="pbar"><span class="pt">🧠 Mis prompts</span>${u.map(p=>`<span class="pch"><span class="pn" onclick="verPrompt(${p.id})">${esc(p.nombre)} <small>v${p.version}</small></span><button title="Copiar" onclick="copiar(promptPorId(${p.id}).texto,'«${esc(p.nombre).replace(/'/g,'')}» copiado ✔')">📋</button></span>`).join('')}<button class="pver" onclick="document.getElementById('misPrompts').scrollIntoView({behavior:'smooth'})">Gestionar ↓</button></div>`;
+}
+function bloquePrompts(){
+  const u=ultimos();
+  return `<h2 id="misPrompts">🧠 Mis prompts</h2>${u.map(p=>`<div class="panel pr"><div class="row" style="justify-content:space-between;align-items:center">
+     <div><b>${esc(p.nombre)}</b> <span class="b">v${p.version}</span> <span class="muted">· ${esc(String(p.fecha).slice(0,10))}</span></div></div>
+     ${p.notas?`<div class="muted" style="margin:4px 0 8px">${esc(p.notas)}</div>`:''}
+     <div class="row"><button class="btn sm" onclick="copiar(promptPorId(${p.id}).texto,'Prompt copiado: pégalo en Claude, ChatGPT o NotebookLM')">📋 Copiar</button>
+     <button class="btn sec sm" onclick="verPrompt(${p.id})">👁 Ver</button><button class="btn sec sm" onclick="editarPrompt(${p.id})">✏️ Mejorar</button>
+     ${versiones(p.nombre).length>1?`<button class="btn sec sm" onclick="historial('${esc(p.nombre).replace(/'/g,"\\'")}')">🕘 ${versiones(p.nombre).length} versiones</button>`:''}</div></div>`).join('')}
+   <button class="btn sec sm" onclick="nuevoPrompt()">+ Nuevo prompt</button>`;
+}
+function promptPorId(id){return PROMPTS.find(p=>String(p.id)===String(id))}
+function verPrompt(id){const p=promptPorId(id);ED=null;
+  $('sheet').innerHTML=`<h3>🧠 ${esc(p.nombre)} <span class="b">v${p.version}</span></h3><div class="muted" style="margin-bottom:8px">${esc(String(p.fecha).slice(0,10))}${p.notas?' · '+esc(p.notas):''}</div>
+   <pre class="prtxt">${esc(p.texto)}</pre>
+   <div class="row" style="margin-top:10px"><button class="btn" onclick="copiar(promptPorId(${id}).texto,'Prompt copiado ✔')">📋 Copiar</button><button class="btn sec" onclick="editarPrompt(${id})">✏️ Mejorar</button>
+   ${versiones(p.nombre).length>1?`<button class="btn sec" onclick="historial(promptPorId(${id}).nombre)">🕘 Versiones</button>`:''}<button class="btn sec" onclick="cerrar()">Cerrar</button></div>`;
+  $('modal').classList.add('on');$('sheet').scrollTop=0}
+function editarPrompt(id){const p=id?promptPorId(id):{nombre:'',texto:'',version:0};ED=null;
+  $('sheet').innerHTML=`<h3>${id?'✏️ Mejorar «'+esc(p.nombre)+'»':'➕ Nuevo prompt'}</h3>
+   ${id?`<div class="muted" style="margin-bottom:8px">Se guardará como <b>versión ${+p.version+1}</b>. La versión ${p.version} se conserva en el historial.</div>`:`<div class="f"><label>Nombre</label><input id="prN" placeholder="Ej.: Resumen de libro corto"></div>`}
+   <div class="f"><label>Texto del prompt (usa [título] y [autor] para que se rellenen solos desde cada libro)</label><textarea id="prT" rows="18" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${esc(p.texto)}</textarea></div>
+   <div class="f"><label>¿Qué has cambiado? (nota de la versión)</label><input id="prC" placeholder="Ej.: pido 15 flashcards en vez de 10"></div>
+   <div class="row"><button class="btn ok" onclick="guardarPrompt('${id?esc(p.nombre).replace(/'/g,"\\'"):''}')">💾 Guardar ${id?'versión '+(+p.version+1):''}</button><button class="btn sec" onclick="${id?`verPrompt(${id})`:'cerrar()'}">Cancelar</button></div>`;
+  $('modal').classList.add('on');$('sheet').scrollTop=0}
+function nuevoPrompt(){editarPrompt(0)}
+function guardarPrompt(nombre){
+  nombre=nombre||($('prN')?$('prN').value.trim():''); const t=$('prT').value.trim();
+  if(!nombre||!t){toast('Pon nombre y texto');return}
+  toast('Guardando…');
+  run('savePrompt',{nombre:nombre,texto:t,notas:$('prC').value.trim()}).then(p=>{PROMPTS.push(p);toast('Guardado como versión '+p.version+' ✔');verPrompt(p.id);if(VISTA==='inicio')pintar()})
+  .catch(e=>toast('Error: '+(e.message||e)));
+}
+function historial(nombre){const v=versiones(nombre);ED=null;
+  $('sheet').innerHTML=`<h3>🕘 Versiones de «${esc(nombre)}»</h3>${v.map((p,i)=>`<div class="ap"><div class="tx"><b>v${p.version}</b> ${i===0?'<span class="b Leído">actual</span>':''} <span class="muted">· ${esc(String(p.fecha).slice(0,10))}</span>${p.notas?`<div class="pg">${esc(p.notas)}</div>`:''}</div>
+    <div style="display:flex;gap:4px"><button class="btn sec sm" onclick="verPrompt(${p.id})">👁</button><button class="btn sec sm" title="Copiar" onclick="copiar(promptPorId(${p.id}).texto,'Versión ${p.version} copiada')">📋</button>
+    ${i>0?`<button class="btn sec sm" title="Recuperar esta versión" onclick="recuperar(${p.id})">↩︎</button>`:''}</div></div>`).join('')}
+   <button class="btn sec" style="margin-top:8px" onclick="cerrar()">Cerrar</button>`;
+  $('modal').classList.add('on');$('sheet').scrollTop=0}
+function recuperar(id){const p=promptPorId(id);toast('Recuperando…');
+  run('savePrompt',{nombre:p.nombre,texto:p.texto,notas:'Recuperada la versión '+p.version}).then(n=>{PROMPTS.push(n);toast('Ahora la actual es la v'+n.version+' (copia de la v'+p.version+')');historial(p.nombre);if(VISTA==='inicio')pintar()})}
+function fraseDia(){
+  const fr=APUNTES.filter(a=>a.tipo==='frase'||a.tipo==='ensenanza'||(a.tipo==='cuento'&&a.moraleja)); if(!fr.length)return '';
+  const d=new Date(), n=d.getFullYear()*400+d.getMonth()*31+d.getDate(), a=fr[n%fr.length], l=porId(a.libro_id)||{};
+  return `<h2>${a.tipo==='frase'?'💬 Frase del día':a.tipo==='cuento'?'📖 Moraleja del día':'💡 Idea del día'}</h2><div class="panel" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="quote">“${esc(a.tipo==='cuento'?a.moraleja:a.texto)}”</div>${a.tipo==='cuento'?`<div class="muted" style="margin-top:4px">De «${esc(a.titulo||'')}»</div>`:''}<div class="muted" style="margin-top:6px">— ${esc(l.titulo||'')}${l.autor?', '+esc(l.autor):''}</div></div>`;
+}
+function sugerir(tipo,silencio){
+  let pool=tipo==='Pendiente'?LIBROS.filter(l=>l.estado==='Pendiente'&&l.situacion==='Lo tengo'):LIBROS.filter(l=>!l.estado&&l.situacion==='Lo tengo'&&l.autor&&!l.revisar);
+  if(!pool.length&&tipo==='Pendiente')pool=LIBROS.filter(l=>l.estado==='Pendiente');
+  const e=$('sug'); if(!e)return;
+  if(!pool.length){e.innerHTML='<div class="muted">No hay candidatos.</div>';return}
+  const l=pool[Math.floor(Math.random()*pool.length)];
+  e.innerHTML=tarjeta(l)+`<div class="row" style="margin:-4px 0 12px 66px"><button class="btn sm" onclick="empezar(${l.id})">📖 Empezar a leerlo</button></div>`;
+}
+function cambiarObjetivo(){
+  const k='objetivo_'+YO, v=prompt(YO+', ¿cuántos libros quieres leer en '+ANIO+'?',CFG[k]||12);
+  if(!v||isNaN(v))return; CFG[k]=+v; pintar();
+  run('setConfig',k,+v).then(c=>CFG=c).catch(()=>toast('No se pudo guardar'));
+}
+
+/* ---------- LIBROS ---------- */
+function filtrar(){
+  const q=norm(F.q).split(/\s+/).filter(Boolean);
+  let r=LIBROS.filter(l=>{
+    if(F.estado==='_sin'&&l.estado)return false;
+    if(F.estado&&F.estado!=='_sin'&&l.estado!==F.estado)return false;
+    if(F.situacion==='_prestados'){if(!l.prestado_a)return false}
+    else if(F.situacion==='Por comprar'){if(l.situacion!=='Por comprar'&&l.situacion!=='Por conseguir')return false}
+    else if(F.situacion&&l.situacion!==F.situacion)return false;
+    if(F.formato&&!listaF(l.formato).includes(F.formato))return false;
+    if(F.autor&&l.autor!==F.autor)return false;
+    if(F.revisar&&!l.revisar)return false;
+    if(F.lector&&!LECTURAS.some(x=>x.lector===F.lector&&String(x.libro_id)===String(l.id)&&x.estado==='Leído'))return false;
+    return q.every(w=>l._n.includes(w));
+  });
+  const o=F.orden;
+  const cmp={titulo:(a,b)=>norm(a.titulo).localeCompare(norm(b.titulo)),
+    autor:(a,b)=>norm(a.autor||'zzz').localeCompare(norm(b.autor||'zzz'))||norm(a.titulo).localeCompare(norm(b.titulo)),
+    valoracion:(a,b)=>(+b.valoracion||0)-(+a.valoracion||0),
+    recientes:(a,b)=>String(b.actualizado||b.fecha_fin).localeCompare(String(a.actualizado||a.fecha_fin))||b.id-a.id,
+    serie:(a,b)=>norm(a.serie||'zzz').localeCompare(norm(b.serie||'zzz'))||(+a.num_serie||0)-(+b.num_serie||0)}[o];
+  return r.sort(cmp);
+}
+function vLibros(){
+  const formatos=[...new Set(LIBROS.flatMap(l=>listaF(l.formato)))].sort();
+  const opt=(arr,sel,todos)=>`<option value="">${todos}</option>`+arr.map(([v,t])=>`<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(t)}</option>`).join('');
+  $('main').innerHTML=`${volver()}
+  <div class="search"><input id="q" placeholder="🔍 Busca título, autor, saga, notas…" value="${esc(F.q)}" oninput="F.q=this.value;F.limite=60;lista()"></div>
+  ${F.autor?`<span class="chip">✍️ ${esc(F.autor)} <button onclick="F.autor='';vLibros()">✕</button></span>`:''}
+  <div class="bar">
+    <select onchange="F.estado=this.value;F.limite=60;lista()">${opt([...ESTADOS.map(e=>[e,e]),['_sin','Sin estado']],F.estado,'Cualquier estado')}</select>
+    <select onchange="F.situacion=this.value;F.limite=60;lista()">${opt([['Lo tengo','Lo tengo'],['Suscripción','🎧 Suscripción (Audible…)'],['Por comprar','Por comprar / conseguir'],['_prestados','Prestados'],['Regalado / vendido','Regalado / vendido']],F.situacion,'Cualquier situación')}</select>
+    <select onchange="F.formato=this.value;F.limite=60;lista()">${opt(formatos.map(f=>[f,f]),F.formato,'Cualquier formato')}</select>
+    <select onchange="F.lector=this.value;F.limite=60;lista()"><option value="">Leído por cualquiera</option>${LECTORES.map(n=>`<option ${F.lector===n?'selected':''} value="${esc(n)}">Leído por ${esc(n)}</option>`).join('')}</select>
+    <select onchange="F.orden=this.value;lista()">${[['titulo','Orden: título'],['autor','Orden: autor'],['valoracion','Orden: valoración'],['recientes','Orden: recientes'],['serie','Orden: saga']].map(([v,t])=>`<option value="${v}" ${F.orden===v?'selected':''}>${t}</option>`).join('')}</select>
+  </div>
+  <label class="muted" style="display:flex;gap:6px;align-items:center;margin:0 4px 10px"><input type="checkbox" style="width:auto" ${F.revisar?'checked':''} onchange="F.revisar=this.checked;lista()"> Solo fichas para revisar (sin autor o título raro)</label>
+  <div id="lista"></div>`;
+  lista();
+}
+function lista(){
+  const r=filtrar(), e=$('lista'); if(!e)return;
+  e.innerHTML=`<div class="muted" style="margin:0 4px 8px">${r.length} libro${r.length===1?'':'s'}</div>`+
+    r.slice(0,F.limite).map(tarjeta).join('')+
+    (r.length>F.limite?`<button class="btn sec more" onclick="F.limite+=100;lista()">Mostrar más (${r.length-F.limite})</button>`:'');
+}
+
+/* ---------- AUTORES ---------- */
+let QA='';
+function vAutores(){
+  $('main').innerHTML=`${volver()}<div class="search"><input placeholder="🔍 Busca un autor…" value="${esc(QA)}" oninput="QA=this.value;listaAutores()"></div>
+  <div class="seg" style="margin-bottom:10px"><button id="oa1" class="on" onclick="ORDA='n';listaAutores()">Más libros</button><button id="oa2" onclick="ORDA='a';listaAutores()">A–Z</button></div><div id="la"></div>`;
+  listaAutores();
+}
+let ORDA='n';
+function listaAutores(){
+  const m={};
+  LIBROS.forEach(l=>{if(!l.autor)return;const a=m[l.autor]||(m[l.autor]={n:0,l:0,v:[]});a.n++;if(l.estado==='Leído')a.l++;if(l.valoracion)a.v.push(+l.valoracion)});
+  const q=norm(QA);
+  let arr=Object.entries(m).filter(([a])=>norm(a).includes(q));
+  arr.sort(ORDA==='n'?(a,b)=>b[1].n-a[1].n||norm(a[0]).localeCompare(norm(b[0])):(a,b)=>norm(a[0]).localeCompare(norm(b[0])));
+  $('oa1').classList.toggle('on',ORDA==='n');$('oa2').classList.toggle('on',ORDA==='a');
+  let html=`<div class="muted" style="margin:0 4px 8px">${arr.length} autores</div>`, letra='';
+  arr.slice(0,400).forEach(([a,d])=>{
+    if(ORDA==='a'){const L=norm(a)[0].toUpperCase();if(L!==letra){letra=L;html+=`<div class="letra">${esc(L)}</div>`}}
+    const media=d.v.length?(d.v.reduce((x,y)=>x+y,0)/d.v.length):0;
+    html+=`<div class="card" onclick='ir("libros",Object.assign({},RESET,{autor:${JSON.stringify(a).replace(/'/g,"&#39;")}}))'>
+      <div class="ph" style="width:40px;height:40px;border-radius:50%;font-size:16px">${esc(a[0])}</div>
+      <div class="x"><div class="t">${esc(a)}</div><div class="m"><span class="b">${d.n} libro${d.n>1?'s':''}</span>${d.l?`<span class="b Leído">${d.l} leído${d.l>1?'s':''}</span>`:''}${media?`<span class="stars">${estrellas(Math.round(media))}</span>`:''}</div></div></div>`;
+  });
+  if(arr.length>400)html+='<div class="muted">Escribe para afinar la búsqueda…</div>';
+  $('la').innerHTML=html;
+}
+window.APPS_OK.push('App1');
+</script>
+
+<script>/* ---------- APUNTES (vista global) ---------- */
+let QAP='', TAP='';
+const GRUPOS={'':'Todo',resumen:'📝 Resúmenes',ideas:'💡 Ideas',frase:'💬 Frases',cuento:'📖 Cuentos',flashcard:'🃏 Flashcards',recomendado:'📚 Recomendados'};
+function enGrupo(a,g){if(!g)return true;if(g==='resumen')return ['resumen','idea','mapa','comic'].includes(a.tipo);if(g==='ideas')return ['ensenanza','concepto','plan'].includes(a.tipo);if(g==='flashcard')return ['flashcard','pregunta'].includes(a.tipo);return a.tipo===g}
+function vApuntes(){
+  const c=g=>APUNTES.filter(a=>enGrupo(a,g)).length;
+  $('main').innerHTML=`${volver()}<div class="search"><input placeholder="🔍 Busca en tus resúmenes, frases, ideas…" value="${esc(QAP)}" oninput="QAP=this.value;listaAp()"></div>
+  <div class="seg" style="margin-bottom:10px">${Object.keys(GRUPOS).map(g=>`<button class="${TAP===g?'on':''}" onclick="TAP='${g}';vApuntes()">${GRUPOS[g]} (${c(g)})</button>`).join('')}</div>
+  <div id="lap"></div>`;
+  listaAp();
+}
+function apTexto(a){return [a.titulo,a.texto,a.respuesta,a.moraleja,a.autor_rec].filter(Boolean).join(' ')}
+function filtradosAp(){
+  const q=norm(QAP).split(/\s+/).filter(Boolean);
+  return APUNTES.filter(a=>enGrupo(a,TAP)&&q.every(w=>norm(apTexto(a)+' '+((porId(a.libro_id)||{}).titulo||'')).includes(w)))
+    .sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
+}
+function listaAp(){
+  const r=filtradosAp(), fc=r.filter(a=>a.tipo==='flashcard'||a.tipo==='pregunta');
+  const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>-]+/g,' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n)+'…':t};
+  $('lap').innerHTML=(fc.length?`<div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="estudiar(filtradosAp().filter(a=>a.tipo==='flashcard'||a.tipo==='pregunta'))">🃏 Estudiar estas ${fc.length} tarjetas</button></div>`:'')+
+   (r.length?r.slice(0,300).map(a=>{const l=porId(a.libro_id)||{};
+    let cuerpo='';
+    if(['resumen','mapa','comic'].includes(a.tipo))cuerpo=esc(corto(a.texto,220));
+    else if(['ensenanza','concepto','cuento','plan'].includes(a.tipo))cuerpo=`${a.titulo?`<b>${esc(a.titulo)}</b> `:''}${esc(corto(a.texto,220))}${a.respuesta?`<div class="pg">👉 ${esc(a.respuesta)}</div>`:''}${a.moraleja&&a.tipo==='cuento'?`<div class="mor">✨ ${esc(a.moraleja)}</div>`:''}`;
+    else if(a.tipo==='flashcard'||a.tipo==='pregunta')cuerpo=`${esc(a.texto)}<div class="pg">↳ ${esc(a.respuesta||'')}</div>`;
+    else cuerpo=`<span class="txt">${esc(a.texto)}</span>${a.autor_rec?' — '+esc(a.autor_rec):''}${a.pagina?`<div class="pg">pág. ${esc(a.pagina)}</div>`:''}`;
+    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b>${a.por==='Claude'?' · 🤖':''}</div>${cuerpo}</div></div>`}).join('')
+    :`<div class="panel muted">${APUNTES.length?'Nada coincide con la búsqueda.':'Aún no tienes apuntes. Abre un libro y entra en la pestaña <b>Apuntes</b>.'}</div>`);
+}
+
+
+/* ---------- ESTADÍSTICAS ---------- */
+function barras(obj,max=10){
+  const arr=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,max), top=arr[0]?arr[0][1]:1;
+  return arr.map(([k,v])=>`<div class="hb"><div class="l" title="${esc(k)}">${esc(k)}</div><div class="v"><div style="width:${v/top*100}%"></div></div><div class="n">${v}</div></div>`).join('')||'<div class="muted">Sin datos todavía</div>';
+}
+function contar(f){const m={};LIBROS.forEach(l=>{const k=f(l);if(k)(Array.isArray(k)?k:[k]).forEach(x=>m[x]=(m[x]||0)+1)});return m}
+function vStats(){
+  const leidos=LIBROS.filter(l=>l.estado==='Leído');
+  const porAnio={};misLeidas().forEach(x=>{const a=String(x.fecha_fin).slice(0,4);if(/^\d{4}$/.test(a))porAnio[a]=(porAnio[a]||0)+1});
+  const fam=LECTORES.map(n=>{const L=LECTURAS.filter(x=>x.lector===n&&x.estado==='Leído');return [n,L.length,L.filter(x=>String(x.fecha_fin).slice(0,4)==String(ANIO)).length,new Set(L.map(x=>x.libro_id)).size]});
+  const relecturas=LIBROS.filter(l=>l.veces>1).sort((a,b)=>b.veces-a.veces);
+  const anios=Object.keys(porAnio).sort(), maxA=Math.max(1,...Object.values(porAnio));
+  const vals=leidos.filter(l=>l.valoracion).map(l=>+l.valoracion);
+  const media=vals.length?(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1):'–';
+  const paginas=leidos.reduce((s,l)=>s+(+l.paginas||0),0);
+  const fav=LIBROS.filter(l=>+l.valoracion===5);
+  const dur=leidos.filter(l=>l.fecha_inicio&&l.fecha_fin).map(l=>(new Date(l.fecha_fin)-new Date(l.fecha_inicio))/864e5).filter(d=>d>=0);
+  $('main').innerHTML=`${volver()}<div class="muted" style="margin:0 4px 8px">${av(YO)} Estadísticas de <b>${esc(YO)}</b></div>
+  <div class="grid">
+    <div class="stat"><b>${leidos.length}</b><small>leídos</small></div>
+    <div class="stat"><b>${media}</b><small>valoración media</small></div>
+    <div class="stat"><b>${dur.length?Math.round(dur.reduce((a,b)=>a+b,0)/dur.length):'–'}</b><small>días por libro (media)</small></div>
+    <div class="stat"><b>${paginas||'–'}</b><small>páginas leídas</small></div>
+  </div>
+  <h2>📅 Leídos por año</h2><div class="panel">${anios.length?`<div style="display:flex;align-items:flex-end;gap:6px;height:140px">${anios.map(a=>`<div style="flex:1;text-align:center;font-size:11px"><div class="muted">${porAnio[a]}</div><div style="height:${porAnio[a]/maxA*100}px;background:var(--acc2);border-radius:6px 6px 0 0"></div>${a}</div>`).join('')}</div>`:'<div class="muted">Cuando termines libros con fecha aparecerán aquí.</div>'}</div>
+  <h2>👪 La familia lectora</h2><div class="panel"><div class="tw"><table class="mdt"><tr><th>Lector</th><th>Libros leídos</th><th>Lecturas (con relecturas)</th><th>En ${ANIO}</th></tr>
+    ${fam.map(([n,t,a,u])=>`<tr><td>${av(n)} ${esc(n)}</td><td>${u}</td><td>${t}</td><td>${a}</td></tr>`).join('')}</table></div></div>
+  ${relecturas.length?`<h2>🔁 Tus relecturas</h2>${relecturas.map(tarjeta).join('')}`:''}
+  <h2>✍️ Autores con más libros</h2><div class="panel">${barras(contar(l=>l.autor))}</div>
+  <h2>🏷️ Géneros</h2><div class="panel">${barras(contar(l=>l.genero&&String(l.genero).split(/\s*[,\/]\s*/).filter(Boolean)))}</div>
+  <h2>💾 Formatos</h2><div class="panel">${barras(contar(l=>l.formato&&String(l.formato).split(' / ')))}</div>
+  ${LIBROS.some(l=>l.situacion==='Suscripción')?`<h2>🎧 Plataformas de suscripción</h2><div class="panel">${barras(contar(l=>l.situacion==='Suscripción'&&(l.plataforma||'Sin indicar')))}</div>`:''}
+  <h2>📌 Estado</h2><div class="panel">${barras(contar(l=>l.estado||'Sin estado'))}</div>
+  ${fav.length?`<h2>⭐ Tus favoritos (5 estrellas)</h2>${fav.map(tarjeta).join('')}`:''}
+  <h2>🧹 Mantenimiento</h2><div class="panel">
+    <div class="muted" style="margin-bottom:8px">${LIBROS.filter(l=>l.revisar).length} fichas marcadas para revisar · ${posiblesDuplicados().length} posibles duplicados</div>
+    <div class="row"><button class="btn sec sm" onclick="ir('libros',Object.assign({},RESET,{revisar:true}))">Ver fichas a revisar</button><button class="btn sec sm" onclick="verDuplicados()">🔗 Ver y unificar duplicados</button></div></div>`;
+}
+function claveTit(t){return norm(t).replace(/^(el|la|los|las|un|una|the)\s+/,'').replace(/[^a-z0-9]/g,'')}
+function posiblesDuplicados(){
+  /* mismo título, o uno es el principio del otro (títulos cortados del Excel antiguo) */
+  const m={};LIBROS.forEach(l=>{const k=claveTit(l.titulo);if(k.length>3)(m[k]=m[k]||[]).push(l)});
+  const keys=Object.keys(m).sort(),padre={};const raiz=k=>{while(padre[k])k=padre[k];return k};
+  for(let i=0;i<keys.length;i++)for(let j=i+1;j<keys.length&&keys[j].startsWith(keys[i].slice(0,12));j++){
+    const a=keys[i],b=keys[j];if(a.length>=15&&b.startsWith(a)){const ra=raiz(a),rb=raiz(b);if(ra!==rb)padre[rb]=ra}}
+  const g={};keys.forEach(k=>{const r=raiz(k);(g[r]=g[r]||[]).push(...m[k])});
+  return Object.values(g).filter(x=>x.length>1);
+}
+let DUP=[];
+function puntosFicha(l){return (l.portada?3:0)+(l.autor?2:0)+(l.auto==='OK'?2:0)+(l.isbn?1:0)+(l.genero?1:0)+lecDe(l.id).length*2+apDe(l.id).length*2+(l.revisar?-3:0)}
+function mismoAutor(a,b){a=norm(a.autor);b=norm(b.autor);return !a||!b||a.includes(b)||b.includes(a)||a.split(' ').some(w=>w.length>3&&b.includes(w))}
+function verDuplicados(){ED=null;
+  DUP=posiblesDuplicados().map(g=>{const s=g.slice().sort((a,b)=>puntosFicha(b)-puntosFicha(a)),p=s[0];
+    return {principal:p.id,ids:s.map(l=>l.id),incl:Object.fromEntries(s.map(l=>[l.id,mismoAutor(l,p)]))}});
+  pintaDup();$('modal').classList.add('on');$('sheet').scrollTop=0}
+function pintaDup(){
+  $('sheet').innerHTML=`<h3>🔗 Posibles duplicados (${DUP.length})</h3>
+   <div class="muted" style="margin-bottom:10px">Fichas con el mismo título. Elige con ⭐ cuál se queda y marca ✔ las que se juntan con ella: se suman los formatos, se completan los datos que falten y se pasan todas las lecturas y apuntes. Si no son el mismo libro, desmárcalas.</div>`+
+   DUP.map((d,gi)=>`<div class="dg">${d.ids.map(id=>{const l=porId(id);if(!l)return '';const p=d.principal===id;
+     return `<div class="dop"><label>${p?'<span style="font-size:20px">⭐</span>se queda':`<input type="radio" name="p${gi}" onclick="DUP[${gi}].principal=${id};DUP[${gi}].incl[${id}]=true;pintaDup()">⭐<input type="checkbox" ${d.incl[id]?'checked':''} onchange="DUP[${gi}].incl[${id}]=this.checked">✔ juntar`}</label>${tarjeta(l)}</div>`}).join('')}
+     <div class="row" style="justify-content:flex-end"><button class="btn sm" onclick="unificar(${gi})">🔗 Unificar ${d.ids.filter(id=>id!==d.principal&&d.incl[id]).length+1} fichas</button></div></div>`).join('')+
+   `<button class="btn sec" onclick="cerrar()">Cerrar</button>`;
+}
+function unificar(gi){const d=DUP[gi],otros=d.ids.filter(id=>id!==d.principal&&d.incl[id]);
+  if(!otros.length){toast('Marca al menos una ficha para juntar');return}
+  toast('Unificando…');
+  run('unificarLibros',d.principal,otros).then(r=>{toast('Unificadas ✔ ('+(otros.length+1)+' → 1)');cargar(()=>{verDuplicados()})})
+  .catch(e=>toast('Error: '+(e.message||e)))}
+
+/* ---------- FICHA / EDICIÓN ---------- */
+let ED=null;
+function ampliar(url){
+  /* Pide la versión grande de la portada (Open Library: -L / Google: zoom=0) y si falla usa la normal */
+  const g=String(url).replace(/-M\.jpg$/,'-L.jpg').replace(/zoom=\d/,'zoom=0'), im=$('zoomImg');
+  im.onerror=()=>{im.onerror=null;im.src=url}; im.onload=zAjustar; im.src=g; $('zoom').classList.add('on');
+  $('zHint').style.display='block'; clearTimeout(Z.h); Z.h=setTimeout(()=>$('zHint').style.display='none',4000);
+}
+/* tamaño de la ficha y del texto (se recuerda en este dispositivo) */
+let TAM='normal', LETRA=0;
+try{TAM=localStorage.getItem('bib_tam')||'normal';LETRA=+(localStorage.getItem('bib_letra')||0)}catch(e){}
+function tam(t){TAM=t;try{localStorage.setItem('bib_tam',t)}catch(e){}aplicarTam()}
+function letra(d){LETRA=Math.max(0,Math.min(3,LETRA+d));try{localStorage.setItem('bib_letra',LETRA)}catch(e){}aplicarTam()}
+function aplicarTam(){const m=$('modal');m.classList.remove('grande','completa');if(TAM!=='normal')m.classList.add(TAM);
+  $('caja').className='caja'+(LETRA?' t'+LETRA:'');document.querySelectorAll('.tb [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===TAM))}
+document.addEventListener('keydown',e=>{if($('zoom').classList.contains('on')){if(e.key==='Escape')zCerrar();else if(e.key==='+'||e.key==='=')zBoton(1.4);else if(e.key==='-')zBoton(1/1.4);else if(e.key==='0')zAjustar();return}
+  if(e.key==='Escape'&&$('modal').classList.contains('on')){if(TAM==='completa')tam('normal');else cerrar()}});
+/* ---------- visor con zoom (rueda, pellizco, arrastre, doble clic) ---------- */
+const Z={s:1,x:0,y:0,f:1,p:{},d0:0,s0:1,h:0};
+function zAplicar(){const im=$('zoomImg');im.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`;$('zPct').textContent=Math.round(Z.s/Z.f*100)+'%'}
+function zAjustar(){const im=$('zoomImg'),W=innerWidth,H=innerHeight,nw=im.naturalWidth||1,nh=im.naturalHeight||1;
+  Z.f=Math.min((W-24)/nw,(H-70)/nh);Z.s=Z.f;im.style.width=nw+'px';im.style.height=nh+'px';
+  Z.x=(W-nw*Z.s)/2;Z.y=Math.max(56,(H-nh*Z.s)/2);zAplicar()}
+function zEn(px,py,factor){const ns=Math.min(Math.max(Z.s*factor,Z.f*0.5),Z.f*8);
+  Z.x=px-(px-Z.x)*(ns/Z.s);Z.y=py-(py-Z.y)*(ns/Z.s);Z.s=ns;zAplicar()}
+function zBoton(f){zEn(innerWidth/2,innerHeight/2,f)}
+function zCerrar(){$('zoom').classList.remove('on')}
+(function(){const z=$('zoom'),im=$('zoomImg');
+  z.addEventListener('wheel',e=>{e.preventDefault();zEn(e.clientX,e.clientY,e.deltaY<0?1.15:1/1.15)},{passive:false});
+  z.addEventListener('dblclick',e=>{if(e.target.closest('.ztb'))return;if(Z.s>Z.f*1.05)zAjustar();else zEn(e.clientX,e.clientY,2.5)});
+  z.addEventListener('pointerdown',e=>{if(e.target.closest('.ztb'))return;
+    if(e.target===z){zCerrar();return}
+    z.setPointerCapture(e.pointerId);Z.p[e.pointerId]={x:e.clientX,y:e.clientY};im.classList.add('arr');
+    const ids=Object.keys(Z.p);if(ids.length===2){const a=Z.p[ids[0]],b=Z.p[ids[1]];Z.d0=Math.hypot(a.x-b.x,a.y-b.y);Z.s0=Z.s}});
+  z.addEventListener('pointermove',e=>{const prev=Z.p[e.pointerId];if(!prev)return;
+    const ids=Object.keys(Z.p);
+    if(ids.length===1){Z.x+=e.clientX-prev.x;Z.y+=e.clientY-prev.y;Z.p[e.pointerId]={x:e.clientX,y:e.clientY};zAplicar();return}
+    Z.p[e.pointerId]={x:e.clientX,y:e.clientY};const a=Z.p[ids[0]],b=Z.p[ids[1]];
+    const d=Math.hypot(a.x-b.x,a.y-b.y);if(Z.d0)zEn((a.x+b.x)/2,(a.y+b.y)/2,(Z.s0*d/Z.d0)/Z.s)});
+  const fin=e=>{delete Z.p[e.pointerId];if(!Object.keys(Z.p).length)im.classList.remove('arr');Z.d0=0};
+  z.addEventListener('pointerup',fin);z.addEventListener('pointercancel',fin);
+  addEventListener('resize',()=>{if(z.classList.contains('on'))zAjustar()});
+})();
+/* ---------- ¿Quién eres? ---------- */
+const AVATAR={'Juan Diego':'🧔','Toñi':'👩','Alba':'👧','Sofía':'🧒'};
+function av(n){return AVATAR[n]||'🙂'}
+function pintaYo(){const b=$('yoBtn');if(b)b.textContent=YO?av(YO)+' '+YO:'👤 ¿Quién eres?'}
+function elegirYo(){ED=null;
+  $('sheet').innerHTML=`<h3>👋 ¿Quién eres?</h3><div class="muted">Cada uno ve sus lecturas, sus pendientes y su reto. El catálogo y los apuntes son de todos. Se recuerda en este dispositivo.</div>
+   <div class="quien">${LECTORES.map(n=>`<button class="${n===YO?'on':''}" onclick="setYo('${n.replace(/'/g,"\\'")}')"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>`;
+  $('modal').classList.add('on')}
+function setYo(n){YO=n;try{localStorage.setItem('bib_yo',n)}catch(e){}derivar();pintaYo();$('modal').classList.remove('on');ED=null;pintar();toast('¡Hola, '+n+'! '+av(n))}
+function cerrar(){if(!YO&&LECTORES.length){elegirYo();return}$('modal').classList.remove('on');ED=null}
+function abrirNuevo(){ED={id:'',titulo:'',autor:'',estado:'Pendiente',situacion:'Lo tengo',valoracion:''};FT='ficha';formulario(true)}
+let FT='ficha';
+function abrir(id,tab){const l=porId(id);if(!l)return;EDC=null;ED=Object.assign({},l);FT=tab||'ficha';formulario(false)}
+function campo(c,et,tipo='text',extra=''){return `<div class="f"><label>${et}</label><input type="${tipo}" value="${esc(ED[c])}" oninput="ED['${c}']=this.value${c==='titulo'?';avisoDup()':''}" ${extra}></div>`}
+function formulario(nuevo){
+  const autores=[...new Set(LIBROS.map(l=>l.autor).filter(Boolean))].sort();
+  if(!nuevo&&FT==='apuntes'){apuntesLibro();return}
+  $('sheet').innerHTML=`
+  <h3>${nuevo?'➕ Añadir libro':'📘 '+esc(ED.titulo)}</h3>
+  ${nuevo?'':tabsFicha()}
+  ${nuevo?`<div class="panel"><div class="f"><label>Buscar el libro (título, autor o ISBN) para rellenar datos y portada</label>
+    <div class="row"><input id="gbq" style="flex:1" placeholder="p. ej. 9788408172178 o Sapiens Harari" onkeydown="if(event.key==='Enter')buscarGB()"><button class="btn" onclick="buscarGB()">Buscar</button></div></div><div id="gbr"></div></div>`:''}
+  ${ED.portada?`<img src="${esc(ED.portada)}" title="Pulsa para ampliar" onclick="ampliar('${esc(ED.portada)}')" style="height:110px;border-radius:6px;float:right;margin:0 0 8px 10px;cursor:zoom-in;box-shadow:0 2px 8px rgba(0,0,0,.2)">`:''}
+  <div id="dup"></div>
+  ${campo('titulo','Título')}
+  <div class="f"><label>Autor</label><input list="dla" value="${esc(ED.autor)}" oninput="ED.autor=this.value"><datalist id="dla">${autores.map(a=>`<option value="${esc(a)}">`).join('')}</datalist></div>
+  ${nuevo?`<div class="f"><label>Estado de lectura (${esc(YO)})</label><div class="seg" id="segE">${[...ESTADOS,''].map(e=>`<button class="${ED.estado===e?'on':''}" onclick="setE('${e}')">${e||'Sin estado'}</button>`).join('')}</div></div>
+  <div class="f"><label>Valoración</label><div class="rate" id="rate">${[1,2,3,4,5].map(n=>`<button class="${n<=ED.valoracion?'on':''}" onclick="setV(${n})">★</button>`).join('')}</div></div>
+  <div class="f2">${campo('fecha_inicio','Empezado el','date')}${campo('fecha_fin','Terminado el','date')}</div>`:miLectura()+lecturasFamilia()}
+  <div class="f2">
+    <div class="f"><label>Situación</label><select onchange="ED.situacion=this.value;if(this.value==='Suscripción'&&!ED.plataforma)ED.plataforma='Audible';const sc=$('sheet').scrollTop;formulario(!ED.id);$('sheet').scrollTop=sc">${SITUACIONES.map(s=>`<option ${ED.situacion===s?'selected':''} value="${s}">${s==='Suscripción'?'🎧 Suscripción':s}</option>`).join('')}</select></div>
+    <div></div>
+  </div>
+  <div class="f"><label>Formatos que tienes (marca todos)</label><div class="fmts">${[...new Set([...FORMATOS,...listaF(ED.formato)])].map(f=>`<button class="${listaF(ED.formato).includes(f)?'on':''}" onclick="toggleF('${esc(f).replace(/'/g,'')}')">${ICO_F[f]||'•'} ${esc(f)}</button>`).join('')}<button onclick="otroF()">+ otro</button></div></div>
+  ${ED.situacion==='Suscripción'?`<div class="f"><label>🎧 Plataforma donde lo leo / escucho</label><input list="dlp" value="${esc(ED.plataforma||'')}" oninput="ED.plataforma=this.value" placeholder="Audible, Storytel, Kindle Unlimited…"><datalist id="dlp">${PLATAFORMAS.map(p=>`<option value="${p}">`).join('')}</datalist></div>`:''}
+  ${campo('prestado_a','🤝 Prestado a (déjalo vacío si lo tienes tú)')}
+  <div class="f2">${campo('serie','Saga / serie')}${campo('num_serie','N.º en la saga','number')}</div>
+  <div class="f2">${campo('genero','Género')}${campo('idioma','Idioma')}</div>
+  <div class="f2">${campo('anio','Año','number')}${campo('paginas','Páginas','number')}</div>
+  ${campo('isbn','ISBN')}
+  <div class="f"><label>Notas / opinión</label><textarea rows="3" oninput="ED.notas=this.value">${esc(ED.notas)}</textarea></div>
+  ${ED.revisar?`<label class="muted" style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><input type="checkbox" style="width:auto" onchange="ED.revisar=this.checked?'':'Sí'"> Ficha revisada (quitar aviso)</label>`:''}
+  <div class="row" style="justify-content:space-between;margin-top:6px">
+    <div class="row"><button class="btn" onclick="guardar()">💾 Guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button></div>
+    ${nuevo?'':`<button class="btn del" id="bdel" onclick="borrar()">🗑️ Borrar</button>`}
+  </div>
+  ${!nuevo&&ED.origen?`<div class="muted" style="margin-top:10px">Origen: ${esc(ED.origen)} · ID ${ED.id}${ED.actualizado?' · Modificado '+esc(ED.actualizado):''}</div>`:''}`;
+  $('modal').classList.add('on'); $('sheet').scrollTop=0;
+}
+function tabsFicha(){const n=apDe(ED.id).length;return `<div class="tabs"><button class="${FT==='ficha'?'on':''}" onclick="FT='ficha';formulario(false)">📘 Ficha</button><button class="${FT==='apuntes'?'on':''}" onclick="FT='apuntes';formulario(false)">💡 Apuntes${n?' ('+n+')':''}</button></div>`}
+/* ---------- utilidades de formato ---------- */
+function mdInline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>')}
+function celdas(l){l=l.trim();if(l.includes('|'))return l.replace(/^\||\|$/g,'').split('|').map(x=>x.trim());return l.split('\t').map(x=>x.trim())}
+function md(t){
+  const L=String(t||'').replace(/\r/g,'').split('\n'); let h='', i=0;
+  while(i<L.length){
+    const l=L[i];
+    if(/^\s*\|.*\|\s*$/.test(l)){                       /* tabla markdown */
+      const rows=[];while(i<L.length&&/^\s*\|.*\|\s*$/.test(L[i])){if(!/^\s*\|[\s:\-|]+\|\s*$/.test(L[i]))rows.push(celdas(L[i]));i++}
+      h+='<div class="tw"><table class="mdt">'+rows.map((r,k)=>'<tr>'+r.map(c=>k?`<td>${mdInline(c)}</td>`:`<th>${mdInline(c)}</th>`).join('')+'</tr>').join('')+'</table></div>';continue}
+    let m;
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){h+=`<div class="mdh h${m[1].length}">${mdInline(m[2])}</div>`;i++;continue}
+    if(/^\s*([-•*]|\d+[.)])\s+/.test(l)){const ord=/^\s*\d/.test(l);const items=[];
+      while(i<L.length&&/^\s*([-•*]|\d+[.)])\s+/.test(L[i])){items.push(L[i].replace(/^\s*([-•*]|\d+[.)])\s+/,''));i++}
+      h+=(ord?'<ol>':'<ul>')+items.map(x=>`<li>${mdInline(x)}</li>`).join('')+(ord?'</ol>':'</ul>');continue}
+    if(!l.trim()){i++;continue}
+    h+=`<p>${mdInline(l)}</p>`;i++;
+  }
+  return `<div class="md">${h}</div>`;
+}
+function arbol(t){       /* mapa mental en Markdown -> árbol desplegable */
+  const raiz={t:'',h:[],n:0},pila=[raiz];
+  String(t||'').split('\n').forEach(l=>{
+    let m,nivel,txt;
+    if(m=l.match(/^\s*(#{1,6})\s+(.*)/)){nivel=m[1].length;txt=m[2]}
+    else if(m=l.match(/^(\s*)[-*•]\s+(.*)/)){nivel=10+Math.floor(m[1].replace(/\t/g,'  ').length/2);txt=m[2]}
+    else return;
+    const nodo={t:txt,h:[],n:nivel};
+    while(pila.length>1&&pila[pila.length-1].n>=nivel)pila.pop();
+    pila[pila.length-1].h.push(nodo);pila.push(nodo);
+  });
+  let k=0;
+  const pinta=(n,d)=>n.h.length?`<details ${d<3?'open':''} class="mm d${Math.min(d,3)}"><summary>${mdInline(n.t)}</summary><div class="mmh">${n.h.map(x=>pinta(x,d+1)).join('')}</div></details>`
+                               :`<div class="mm hoja d${Math.min(d,3)}">${mdInline(n.t)}</div>`;
+  return raiz.h.map(x=>pinta(x,0)).join('')||'<div class="muted">Mapa vacío</div>';
+}
+function copiar(texto,msg){
+  const ok=()=>toast(msg||'Copiado ✔');
+  const viejo=()=>{const ta=document.createElement('textarea');ta.value=texto;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){toast('No se pudo copiar')}ta.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(texto).then(ok,viejo);else viejo();
+}
+window.APPS_OK.push('App2');
+</script>
+
+<script>/* ---------- APUNTES DE UN LIBRO ---------- */
+let EDC=null; const ABIERTOS={}, SECC={};
+function sec(clave,titulo,n,cuerpo,ayuda){
+  const abierta=SECC[clave]!==undefined?SECC[clave]:(n>0&&clave!=='idea');
+  return `<details class="sx" ${abierta?'open':''} ontoggle="SECC['${clave}']=this.open"><summary>${titulo}${n?` <span class="cnt">${n}</span>`:''}${n?hechoPorClaude(clave):''}</summary><div class="sxb">${n?`<div class="sxa"><button onclick="copiarSec('${clave}')">📋 Copiar</button><button onclick="imprimirSecs(['${clave}'])">🖨️ Imprimir</button></div>`:''}${!n&&ayuda?`<div class="muted" style="margin-bottom:8px">${ayuda}</div>`:''}${cuerpo}</div></details>`;
+}
+function itemBtns(x){return `<div style="display:flex;flex-direction:column;gap:4px"><button class="del" title="Borrar" onclick="borrarAp(${x.id},this)">✕</button></div>`}
+function marcaClaude(x){return x.por&&x.por!=='Claude'&&x.por!==YO?`<div class="pg">✍️ ${esc(x.por)}</div>`:''}
+function hechoPorClaude(t){const a=apDe(ED.id,t);return a.length&&a.every(x=>x.por==='Claude')?' <span title="Hecho por Claude" style="font-size:13px">🤖</span>':''}
+function unico(tipo){return apDe(ED.id,tipo)[0]}
+
+function apuntesLibro(){
+  const id=ED.id, A=t=>apDe(id,t);
+  const idea=unico('idea'), res=unico('resumen'), mapa=unico('mapa'), comic=unico('comic');
+  const plan=A('plan'), fl=A('flashcard'), pr=A('pregunta');
+  const portada=ED.portada?`<img src="${esc(ED.portada)}" onclick="ampliar('${esc(ED.portada)}')" style="height:70px;border-radius:5px;float:right;margin:0 0 6px 10px;cursor:zoom-in">`:'';
+  const lista=(tipo)=>A(tipo).map(x=>`<div class="ap ${tipo}"><div class="tx">${x.titulo?`<div class="tit">${esc(x.titulo)}</div>`:''}<span class="txt">${esc(x.texto)}</span>${x.respuesta&&tipo!=='recomendado'?`<div class="pg">👉 ${esc(x.respuesta)}</div>`:''}${x.autor_rec?' <span class="muted">— '+esc(x.autor_rec)+'</span>':''}
+      ${tipo==='recomendado'&&x.respuesta?`<div class="pg">${esc(x.respuesta)}</div>`:''}${x.pagina?`<div class="pg">pág. ${esc(x.pagina)}</div>`:''}
+      ${x.libro_rec_id&&porId(x.libro_rec_id)?`<div class="pg"><a href="#" onclick="abrir(${x.libro_rec_id});return false">→ ver ficha (${esc(porId(x.libro_rec_id).situacion||'')})</a></div>`:''}${marcaClaude(x)}</div>${itemBtns(x)}</div>`).join('');
+
+  $('sheet').innerHTML=`${portada}<h3>📘 ${esc(ED.titulo)}</h3>${tabsFicha()}
+  <div class="row" style="margin-bottom:10px">${ultimos().find(p=>p.nombre==='Resumen de libro')?`<button class="btn sec sm" onclick="copiar(promptLibro(ultimos().find(p=>p.nombre==='Resumen de libro'),ED),'Prompt de resumen copiado con «'+ED.titulo+'» ya puesto')">🧠 Copiar prompt de resumen</button>`:''}<button class="btn sec sm" onclick="importador()">📥 Importar resumen</button>${apDe(id).length?`<button class="btn sec sm" onclick="copiarSec('todo')">📋 Copiar todo</button><button class="btn sec sm" onclick="imprimirSecs(ORDEN_SEC)">🖨️ Imprimir todo</button>`:''}${fl.length+pr.length?`<button class="btn sm" onclick="estudiar(apDe(${id},'flashcard').concat(apDe(${id},'pregunta')))">🃏 Estudiar (${fl.length+pr.length})</button>`:''}</div>
+
+  ${idea?`<div class="panel idea"><div class="muted">💎 Idea central</div><div class="quote" style="font-size:16px">${mdInline(idea.texto)}</div></div>`:''}
+
+  ${sec('infografia','🖼️ Infografía',unico('infografia')?1:0,(()=>{const inf=unico('infografia');return `${inf&&inf.url?`<img src="${esc(inf.url)}" onclick="ampliar('${esc(inf.url)}')" style="width:100%;max-width:520px;display:block;margin:0 auto 10px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:zoom-in">
+      <div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn sm" onclick="ampliar(unico('infografia').url)">🔍 Ver en grande</button>${inf.respuesta?`<a class="btn sec sm" style="text-decoration:none" href="${esc(inf.respuesta)}" target="_blank">📂 Abrir en Drive</a>`:''}</div>`:''}
+     <div class="addrow"><input id="infU" placeholder="Enlace a la imagen (Drive o web)" value="${esc(inf?inf.respuesta||inf.url:'')}"><button class="btn sm" onclick="const v=$('infU').value.trim();guardarUnico('infografia',{texto:'Infografía one-page',url:urlImagen(v),respuesta:v})">💾</button></div>`})(),'Una lámina-resumen del libro en una sola imagen. Te la preparo yo junto con el resumen.')}
+
+  ${sec('idea',idea?'✏️ Editar idea central':'💎 Idea central',idea?1:0,`<textarea id="apIdea" rows="2" placeholder="La idea del libro en una frase…">${esc(idea?idea.texto:'')}</textarea>
+     <div class="row" style="margin-top:6px"><button class="btn sm" onclick="guardarUnico('idea',{texto:$('apIdea').value})">💾 Guardar</button></div>`,'La idea del libro en una sola frase.')}
+
+  ${sec('resumen','📝 Resumen',res?1:0,`${res?`<div id="resVer">${md(res.texto)}<div class="row" style="margin-top:8px"><button class="btn sec sm" onclick="$('resVer').style.display='none';$('resEd').style.display='block'">✏️ Editar</button></div></div>`:''}
+     <div id="resEd" style="display:${res?'none':'block'}"><textarea id="apRes" rows="10" placeholder="Tu resumen. Admite formato: # títulos, **negrita**, listas con - y tablas con |">${esc(res?res.texto:'')}</textarea>
+     <div class="row" style="margin-top:6px"><button class="btn sm" onclick="guardarUnico('resumen',{texto:$('apRes').value})">💾 Guardar resumen</button></div></div>`,'Tu resumen del libro: por capítulos, crítica, lo que quieras.')}
+
+  ${sec('ensenanza','💡 Enseñanzas',A('ensenanza').length,`${lista('ensenanza')}
+     <input id="enT" placeholder="Enseñanza" style="margin-bottom:6px"><textarea id="enX" rows="2" placeholder="Por qué importa (opcional)" style="margin-bottom:6px"></textarea>
+     <div class="addrow"><input id="enA" placeholder="👉 Acción concreta (opcional)"><button class="btn sm" onclick="nuevoAp2({tipo:'ensenanza',titulo:$('enT').value,texto:$('enX').value,respuesta:$('enA').value})">+</button></div>`,'Las ideas clave que te llevas, con la acción para aplicarlas.')}
+
+  ${sec('concepto','🧩 Conceptos y modelos mentales',A('concepto').length,`${lista('concepto')}
+     <div class="addrow"><input id="coT" placeholder="Concepto"><input id="coX" placeholder="Qué significa"><button class="btn sm" onclick="nuevoAp2({tipo:'concepto',titulo:$('coT').value,texto:$('coX').value})">+</button></div>`,'Ideas o metáforas para recordar (p. ej. «la galleta de azúcar»).')}
+
+  ${sec('frase','💬 Frases',A('frase').length,`${lista('frase')}
+     <textarea id="apFra" rows="2" placeholder="Nueva frase…" style="margin-bottom:6px"></textarea>
+     <div class="addrow"><input id="apPag" placeholder="Página o capítulo (opcional)"><button class="btn sm" onclick="nuevoAp2({tipo:'frase',texto:$('apFra').value,pagina:$('apPag').value})">+ Añadir frase</button></div>`,'Citas que quieras recordar.')}
+
+  ${sec('cuento','📖 Cuentos y fábulas',A('cuento').length,`${listaCuentos(id)}
+     <div class="panel" style="padding:10px">
+       <input id="cuT" placeholder="Título del cuento o fábula" value="${esc(EDC?EDC.titulo:'')}" style="margin-bottom:6px">
+       <textarea id="cuX" rows="4" placeholder="El cuento (completo o resumido)…" style="margin-bottom:6px">${esc(EDC?EDC.texto:'')}</textarea>
+       <input id="cuM" placeholder="Moraleja (opcional)" value="${esc(EDC?EDC.moraleja:'')}" style="margin-bottom:6px">
+       <div class="addrow"><input id="cuP" placeholder="Página (opcional)" value="${esc(EDC?EDC.pagina:'')}">
+         <button class="btn sm" onclick="guardarCuento()">${EDC?'💾 Guardar cambios':'+ Añadir cuento'}</button>${EDC?'<button class="btn sec sm" onclick="EDC=null;apuntesLibro()">Cancelar</button>':''}</div>
+     </div>`,'Cuentos, fábulas o parábolas que aparecen en el libro, con su moraleja.')}
+
+  ${sec('plan','📅 Plan de acción',plan.length,`${plan.length?`<div class="muted" style="margin-bottom:6px">${plan.filter(p=>p.hecho).length} de ${plan.length} hechos</div>`:''}
+     ${plan.map(p=>`<div class="ap plan ${p.hecho?'ok':''}"><label class="chk"><input type="checkbox" ${p.hecho?'checked':''} onchange="marcarPlan(${p.id},this.checked)"> <span><b>${esc(p.titulo)}</b> ${esc(p.texto)}</span></label>${itemBtns(p)}</div>`).join('')}
+     <div class="addrow"><input id="plT" placeholder="Día" style="max-width:110px"><input id="plX" placeholder="Ejercicio"><button class="btn sm" onclick="nuevoAp2({tipo:'plan',titulo:$('plT').value,texto:$('plX').value})">+</button></div>`,'Ejercicios para poner el libro en práctica; ve marcándolos.')}
+
+  ${sec('mapa','🗺️ Mapa mental',mapa?1:0,`${mapa?`<div class="mmw">${arbol(mapa.texto)}</div>
+       <div class="row" style="margin:8px 0"><button class="btn sm" onclick="copiar(unico('mapa').texto,'Mapa copiado: pégalo en XMind → Importar → Markdown')">📋 Copiar para XMind</button><button class="btn sec sm" onclick="$('mapEd').style.display='block'">✏️ Editar</button></div>`:''}
+     <div id="mapEd" style="display:${mapa?'none':'block'}"><textarea id="apMapa" rows="8" placeholder="# Título&#10;## Rama&#10;### Subrama&#10;- Hoja">${esc(mapa?mapa.texto:'')}</textarea>
+     <div class="row" style="margin-top:6px"><button class="btn sm" onclick="guardarUnico('mapa',{texto:$('apMapa').value.replace(/^\\s*\`\`\`\\w*\\s*$/gm,'')})">💾 Guardar mapa</button></div></div>`,'Pega el mapa en Markdown (# título, ## ramas, ### subramas, - hojas).')}
+
+  ${sec('pregunta','❓ Autoevaluación',pr.length,`${pr.map((p,k)=>`<div class="ap"><div class="tx"><b>${k+1}.</b> ${esc(p.texto)}<details class="resp"><summary>Ver respuesta</summary>${esc(p.respuesta)}</details></div>${itemBtns(p)}</div>`).join('')}
+     <input id="prQ" placeholder="Pregunta" style="margin-bottom:6px"><div class="addrow"><input id="prA" placeholder="Respuesta"><button class="btn sm" onclick="nuevoAp2({tipo:'pregunta',texto:$('prQ').value,respuesta:$('prA').value})">+</button></div>`,'Preguntas para comprobar qué recuerdas.')}
+
+  ${sec('flashcard','🃏 Flashcards',fl.length,`${fl.length?`<div class="row" style="margin-bottom:8px"><button class="btn sm" onclick="estudiar(apDe(${id},'flashcard'))">▶ Estudiar</button><button class="btn sec sm" onclick="copiar(apDe(${id},'flashcard').map(f=>f.texto+';'+f.respuesta).join('\\n'),'Copiadas en formato Anki/Quizlet (pregunta;respuesta)')">📋 Copiar para Anki/Quizlet</button></div>
+       ${fl.map(f=>`<div class="ap"><div class="tx">${esc(f.texto)}<div class="pg">↳ ${esc(f.respuesta)}</div></div>${itemBtns(f)}</div>`).join('')}`:''}
+     <textarea id="flX" rows="3" placeholder="Una por línea: pregunta;respuesta"></textarea>
+     <div class="row" style="margin-top:6px"><button class="btn sm" onclick="nuevasFlash()">+ Añadir</button></div>`,'Tarjetas de repaso. Formato: pregunta;respuesta (una por línea).')}
+
+  ${sec('comic','🎨 Cómic-resumen',comic?1:0,`${comic&&comic.url?`<img src="${esc(comic.url)}" onclick="ampliar('${esc(comic.url)}')" style="width:100%;border-radius:8px;margin-bottom:8px;cursor:zoom-in">`:''}
+     ${comic?`<div id="coVer">${md(comic.texto)}${comic.moraleja?`<div class="row" style="margin:8px 0"><button class="btn sm" onclick="copiar(unico('comic').moraleja+'\\n\\n'+unico('comic').texto,'Prompt + guion copiados: pégalos en ChatGPT o Gemini')">📋 Copiar prompt para generar la imagen</button></div>`:''}
+       <button class="btn sec sm" onclick="$('coVer').style.display='none';$('coEd').style.display='block'">✏️ Editar / añadir imagen</button></div>`:''}
+     <div id="coEd" style="display:${comic?'none':'block'}">
+       <textarea id="coG" rows="6" placeholder="Guion (tabla: Viñeta | Escena | Bocadillo)" style="margin-bottom:6px">${esc(comic?comic.texto:'')}</textarea>
+       <textarea id="coP" rows="3" placeholder="Prompt para generar la imagen" style="margin-bottom:6px">${esc(comic?comic.moraleja:'')}</textarea>
+       <input id="coU" placeholder="Enlace a la imagen del cómic (Drive, etc.)" value="${esc(comic?comic.url:'')}" style="margin-bottom:6px">
+       <button class="btn sm" onclick="guardarUnico('comic',{texto:$('coG').value,moraleja:$('coP').value,url:urlImagen($('coU').value)})">💾 Guardar cómic</button></div>`,'Guion en viñetas, el prompt para generarlo y el enlace a la imagen.')}
+
+  ${sec('recomendado','📚 Libros recomendados',A('recomendado').length,`${lista('recomendado')}
+     <div class="addrow"><input id="apRec" placeholder="Título"><input id="apRecA" placeholder="Autor"></div>
+     <div class="row"><button class="btn sm" onclick="nuevoAp2({tipo:'recomendado',texto:$('apRec').value,autor_rec:$('apRecA').value})">+ Añadir recomendado</button></div>`,'Si no lo tienes, se añade al catálogo como «Por conseguir».')}
+
+  <button class="btn sec" style="margin-top:12px" onclick="cerrar()">Cerrar</button>`;
+  $('modal').classList.add('on');
+}
+/* ---------- copiar e imprimir secciones ---------- */
+const ORDEN_SEC=['idea','infografia','resumen','ensenanza','concepto','frase','cuento','plan','mapa','pregunta','flashcard','comic','recomendado'];
+const NOMBRE_SEC={idea:'💎 Idea central',infografia:'🖼️ Infografía',resumen:'📝 Resumen',ensenanza:'💡 Enseñanzas',concepto:'🧩 Conceptos y modelos mentales',frase:'💬 Frases',cuento:'📖 Cuentos y fábulas',plan:'📅 Plan de acción',mapa:'🗺️ Mapa mental',pregunta:'❓ Autoevaluación',flashcard:'🃏 Flashcards',comic:'🎨 Cómic-resumen',recomendado:'📚 Libros recomendados'};
+function mdSec(t,imprimir){
+  const a=apDe(ED.id,t); if(!a.length)return '';
+  const pg=x=>x.pagina?` (pág. ${x.pagina})`:'';
+  let c='';
+  if(t==='idea'||t==='resumen'||t==='mapa')c=a[0].texto;
+  else if(t==='infografia')c='Imagen: '+(a[0].respuesta||a[0].url);
+  else if(t==='ensenanza')c=a.map((x,i)=>`${i+1}. **${x.titulo||x.texto}**${x.titulo&&x.texto?' — '+x.texto:''}${x.respuesta?' 👉 '+x.respuesta:''}`).join('\n');
+  else if(t==='concepto')c=a.map(x=>`- ${x.titulo?'**'+x.titulo+'**: ':''}${x.texto}`).join('\n');
+  else if(t==='frase')c=a.map(x=>`- «${x.texto}»${pg(x)}`).join('\n');
+  else if(t==='cuento')c=a.map(x=>`### ${x.titulo||'Cuento'}\n${x.texto}${x.moraleja?'\n\n*Moraleja: '+x.moraleja+'*':''}${pg(x)}`).join('\n\n');
+  else if(t==='plan')c=a.map(x=>`- ${x.hecho?'☑':'☐'} **${x.titulo}**: ${x.texto}`).join('\n');
+  else if(t==='pregunta')c=a.map((x,i)=>`${i+1}. ${x.texto}\n   → ${x.respuesta}`).join('\n');
+  else if(t==='flashcard')c=imprimir?'| Pregunta | Respuesta |\n|---|---|\n'+a.map(x=>`| ${x.texto} | ${x.respuesta} |`).join('\n'):a.map(x=>x.texto+';'+x.respuesta).join('\n');
+  else if(t==='comic')c=a[0].texto+(a[0].moraleja?'\n\n**Prompt:** '+a[0].moraleja:'')+(a[0].url?'\n\nImagen: '+a[0].url:'');
+  else if(t==='recomendado')c=a.map(x=>`- ${x.texto}${x.autor_rec?' — '+x.autor_rec:''}${x.respuesta?' ('+x.respuesta+')':''}`).join('\n');
+  return `## ${NOMBRE_SEC[t]}\n\n${c}`;
+}
+function copiarSec(t){
+  const cab=`# ${ED.titulo}${ED.autor?' — '+ED.autor:''}\n\n`;
+  const txt=t==='todo'?cab+ORDEN_SEC.map(s=>mdSec(s)).filter(Boolean).join('\n\n'):mdSec(t);
+  copiar(txt,t==='todo'?'Todos los apuntes copiados ✔':'Sección copiada ✔');
+}
+function imprimirSecs(lista){
+  const partes=lista.map(s=>{if(s==='infografia'){const i=unico('infografia');return i&&i.url?`<h2>${NOMBRE_SEC.infografia}</h2><img src="${esc(i.url)}" style="width:100%;max-width:170mm">`:''}
+    if(s==='mapa'){const m=unico('mapa');return m?`<h2>${NOMBRE_SEC.mapa}</h2>${md(m.texto)}`:''}
+    const t=mdSec(s,true); if(!t)return '';
+    const i=t.indexOf('\n\n'); return `<h2>${esc(t.slice(3,i))}</h2>${md(t.slice(i+2))}`}).filter(Boolean);
+  if(!partes.length){toast('No hay nada que imprimir');return}
+  const p=$('printArea');
+  p.innerHTML=`<h1>${esc(ED.titulo)}</h1>${ED.autor?`<div class="pa">${esc(ED.autor)}</div>`:''}${ED.portada&&lista.length>1?`<img src="${esc(ED.portada)}" class="pimg">`:''}${partes.join('')}`;
+  document.body.classList.add('imprimiendo');
+  const fin=()=>{document.body.classList.remove('imprimiendo');window.removeEventListener('afterprint',fin)};
+  window.addEventListener('afterprint',fin); setTimeout(()=>{window.print();setTimeout(fin,1500)},150);
+}
+function urlImagen(u){u=String(u||'').trim();const m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/);return m?'https:\/\/drive.google.com/thumbnail?id='+m[1]+'&sz=w1600':u}
+function listaCuentos(id){
+  return apDe(id,'cuento').map(x=>{const largo=String(x.texto).length>260, ab=ABIERTOS[x.id];
+    return `<div class="ap cuento"><div class="tx"><div class="tit">${esc(x.titulo||'Sin título')}</div><span class="txt">${esc(largo&&!ab?String(x.texto).slice(0,260)+'…':x.texto)}</span>
+      ${largo?`<div><button class="mas" onclick="ABIERTOS[${x.id}]=!ABIERTOS[${x.id}];apuntesLibro()">${ab?'ver menos':'leer completo'}</button></div>`:''}
+      ${x.moraleja?`<div class="mor">✨ ${esc(x.moraleja)}</div>`:''}${x.pagina?`<div class="pg">pág. ${esc(x.pagina)}</div>`:''}${marcaClaude(x)}</div>
+      <div style="display:flex;flex-direction:column;gap:4px"><button class="del" title="Editar" style="color:var(--acc)" onclick="EDC=Object.assign({},apDe(${id},'cuento').find(c=>c.id==${x.id}));SECC.cuento=true;apuntesLibro();setTimeout(()=>$('cuT').scrollIntoView({block:'center'}),50)">✏️</button>
+      <button class="del" title="Borrar" onclick="borrarAp(${x.id},this)">✕</button></div></div>`}).join('');
+}
+function guardarCuento(){
+  const t=$('cuT').value.trim(), x=$('cuX').value.trim();
+  if(!t&&!x){toast('Escribe al menos el título o el cuento');return}
+  const ap=Object.assign({por:YO},EDC||{},{libro_id:ED.id,tipo:'cuento',titulo:t,texto:x,moraleja:$('cuM').value.trim(),pagina:$('cuP').value.trim()});
+  if(!EDC)ap.orden=apDe(ED.id,'cuento').length+1;
+  EDC=null; enviarAp(ap,'Cuento guardado ✔');
+}
+function guardarUnico(tipo,campos){
+  const r=unico(tipo); const vacio=!String(campos.texto||'').trim()&&!campos.url;
+  if(vacio&&!r)return; if(vacio&&r){borrarAp(r.id);return}
+  enviarAp(Object.assign({},r||{},{libro_id:ED.id,tipo:tipo,por:YO},campos),'Guardado ✔');
+}
+function nuevoAp2(ap){
+  if(!String(ap.texto||ap.titulo||'').trim()){toast('Escribe algo primero');return}
+  Object.keys(ap).forEach(k=>{if(typeof ap[k]==='string')ap[k]=ap[k].trim()});
+  ap.libro_id=ED.id; ap.por=YO; ap.orden=apDe(ED.id,ap.tipo).length+1; SECC[ap.tipo]=true;
+  enviarAp(ap,ap.tipo==='recomendado'?'Recomendado añadido ✔':'Añadido ✔');
+}
+function nuevasFlash(){
+  const l=$('flX').value.split('\n').map(x=>x.trim()).filter(x=>x.includes(';'));
+  if(!l.length){toast('Formato: pregunta;respuesta');return}
+  const base=apDe(ED.id,'flashcard').length;
+  lote(l.map((x,k)=>{const i=x.indexOf(';');return {libro_id:ED.id,por:YO,tipo:'flashcard',texto:x.slice(0,i).trim(),respuesta:x.slice(i+1).trim(),orden:base+k+1}}),l.length+' tarjetas añadidas ✔');
+}
+function marcarPlan(id,v){const p=APUNTES.find(a=>a.id==id);if(!p)return;p.hecho=v?'Sí':'';enviarAp(Object.assign({},p,{hecho:v?'Sí':''}),v?'¡Hecho! 💪':'Desmarcado')}
+function refrescarAp(){if(ED&&FT==='apuntes'&&$('modal').classList.contains('on')){const sc=$('sheet').scrollTop;apuntesLibro();$('sheet').scrollTop=sc}else pintar()}
+function enviarAp(ap,msg){if(!ap.por)ap.por=YO;
+  toast('Guardando…');
+  run('saveApunte',ap).then(r=>{
+    const o=apObj(r.apunte), i=APUNTES.findIndex(a=>String(a.id)===String(o.id));
+    if(i>=0)APUNTES[i]=o;else APUNTES.push(o);
+    if(r.libroNuevo){LIBROS.push(aObj(r.libroNuevo));derivar();$('sync').textContent=LIBROS.length+' libros';msg='Añadido y apuntado en tu catálogo como «Por conseguir» ✔'}
+    toast(msg); refrescarAp();
+  }).catch(e=>toast('Error: '+(e.message||e)));
+}
+function lote(lista,msg){
+  toast('Guardando…');
+  return run('saveApuntesLote',lista).then(r=>{
+    r.apuntes.forEach(x=>APUNTES.push(apObj(x)));
+    (r.libros||[]).forEach(f=>LIBROS.push(aObj(f)));derivar();
+    $('sync').textContent=LIBROS.length+' libros'; toast(msg||'Guardado ✔'); refrescarAp();
+  }).catch(e=>toast('Error: '+(e.message||e)));
+}
+function borrarAp(id,btn){
+  if(btn&&!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='¿Borrar?';btn.style.fontSize='12px';return}
+  run('deleteApunte',id).then(()=>{APUNTES=APUNTES.filter(a=>String(a.id)!==String(id));toast('Borrado');refrescarAp()})
+  .catch(()=>toast('No se pudo borrar'));
+}
+
+/* ---------- MODO ESTUDIO (flashcards) ---------- */
+let MAZO=[],CARTA=0,ACIERTOS=0,VUELTA=false;
+function estudiar(cartas){
+  MAZO=cartas.slice().sort(()=>Math.random()-.5);CARTA=0;ACIERTOS=0;VUELTA=false;
+  if(!MAZO.length){toast('No hay tarjetas');return}
+  $('est').classList.add('on');pintaCarta();
+}
+function pintaCarta(){
+  const e=$('estIn');
+  if(CARTA>=MAZO.length){e.innerHTML=`<div class="fin"><div style="font-size:46px">🎉</div><h3>¡Repaso terminado!</h3><p>${ACIERTOS} a la primera de ${ACIERTOS+(MAZO.length-ACIERTOS)} tarjetas</p>
+    <div class="row" style="justify-content:center"><button class="btn" onclick="estudiar(MAZO)">Otra vuelta</button><button class="btn sec" onclick="$('est').classList.remove('on')">Salir</button></div></div>`;return}
+  const c=MAZO[CARTA], l=porId(c.libro_id)||{};
+  e.innerHTML=`<div class="muted" style="text-align:center;margin-bottom:8px">${CARTA+1} / ${MAZO.length} · ${esc(l.titulo||'')}</div>
+   <div class="carta ${VUELTA?'vuelta':''}" onclick="VUELTA=!VUELTA;pintaCarta()"><div class="cara">${VUELTA?`<div class="muted" style="margin-bottom:8px">Respuesta</div>${esc(c.respuesta)}`:`${esc(c.texto)}<div class="muted" style="margin-top:14px;font-size:12px">Toca para ver la respuesta</div>`}</div></div>
+   ${VUELTA?`<div class="row" style="justify-content:center;margin-top:14px"><button class="btn ok" onclick="ACIERTOS++;CARTA++;VUELTA=false;pintaCarta()">✓ La sabía</button><button class="btn sec" onclick="MAZO.push(MAZO[CARTA]);CARTA++;VUELTA=false;pintaCarta()">↻ Repasar</button></div>`:''}
+   <div style="text-align:center;margin-top:16px"><button class="btn sec sm" onclick="$('est').classList.remove('on')">Salir</button></div>`;
+}
+
+/* ---------- IMPORTAR RESUMEN ---------- */
+let IMP=[];
+function importador(){
+  $('sheet').innerHTML=`<h3>📋 Importar resumen</h3><div class="muted" style="margin-bottom:8px">Pega el resumen completo (con sus apartados «1. Ficha rápida», «2. Resumen por capítulos»…). Lo reparto en cada sección y te enseño cómo queda antes de guardar.</div>
+   <textarea id="impT" rows="12" placeholder="Pega aquí el resumen…"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn" onclick="analizar()">🔍 Analizar</button><button class="btn sec" onclick="FT='apuntes';apuntesLibro()">Volver</button></div><div id="impR"></div>`;
+}
+function analizar(){
+  IMP=parsearResumen($('impT').value,ED.id);
+  const c={};IMP.forEach(a=>c[a.tipo]=(c[a.tipo]||0)+1);
+  $('impR').innerHTML=IMP.length?`<div class="panel" style="margin-top:10px"><b>Esto es lo que he encontrado:</b><ul>${Object.keys(c).map(t=>`<li>${TIPOS[t]||t}: ${c[t]}</li>`).join('')}</ul>
+    ${IMP.some(a=>a.tipo==='recomendado'&&a.crear)?'<div class="muted">Los recomendados marcados «Sí, merece la pena» se añadirán a tu catálogo como «Por conseguir».</div>':''}
+    <div class="row" style="margin-top:8px"><button class="btn ok" onclick="lote(IMP,'Resumen importado ✔').then(()=>{FT='apuntes';apuntesLibro()})">💾 Guardar todo</button></div></div>`
+    :'<div class="panel muted" style="margin-top:10px">No he reconocido apartados. Comprueba que el texto tiene los títulos numerados (1. …, 2. …).</div>';
+}
+function parsearResumen(txt,libroId){
+  const L=String(txt||'').replace(/\r/g,'').replace(/```\w*\n?/g,'').split('\n');
+  const S={};let cur='intro';S[cur]=[];
+  const clave=t=>{t=norm(t);
+    if(t.includes('ficha'))return 'ficha';if(t.includes('capitulo'))return 'capitulos';if(t.includes('ensenanza'))return 'ensenanzas';
+    if(t.includes('citados')||t.includes('libros')||t.includes('recursos')||t.includes('recomend'))return 'recomendados';if(t.includes('frase')||/\bcitas\b/.test(t))return 'frases';
+    if(t.includes('concepto')||t.includes('modelos'))return 'conceptos';if(t.includes('critica'))return 'critica';if(/plan de|plan semanal|plan de accion/.test(t))return 'plan';
+    if(t.includes('mapa'))return 'mapa';if(t.includes('autoevalu'))return 'autoeval';if(t.includes('flash'))return 'flashcards';
+    if(t.includes('comic')||t.includes('vineta'))return 'comic';if(t.includes('cuento')||t.includes('fabula'))return 'cuentos';return null};
+  const esCab=(l,m)=>m&&(/^\s*#/.test(l)||/^\s*\*\*/.test(l)||/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(m[2].slice(0,4))||m[2].length<45);
+  L.forEach(l=>{const m=l.match(/^\s*#{0,4}\s*\**\s*(\d{1,2})\s*[.)]\s*(.+?)\**\s*$/);const k=esCab(l,m)&&clave(m[2]);
+    if(k&&(!S[k]||k==='intro')){cur=k;S[cur]=[];return}
+    S[cur].push(l)});
+  const tabla=ls=>ls.filter(l=>/\|.*\|/.test(l)||l.includes('\t')).filter(l=>!/^\s*\|[\s:\-|]+\|\s*$/.test(l)).map(celdas);
+  const sinCab=rs=>rs.length&&!/\d/.test(rs[0][0]||'')&&rs[0].length>1?rs.slice(1):rs;
+  const limpio=l=>l.replace(/^\s*([-•*]|\d+[.)])\s+/,'').replace(/^["“«]|["”»]$/g,'').trim();
+  const out=[],add=o=>out.push(Object.assign({libro_id:libroId,por:'Claude'},o));
+  const texto=k=>(S[k]||[]).join('\n').trim();
+  /* idea central + resumen */
+  let fichaTxt=texto('ficha'),idea='';
+  const mi=fichaTxt.match(/idea central[^:]*:\s*\**\s*(.+)/i); if(mi)idea=mi[1].replace(/\*\*/g,'').trim();
+  if(idea)add({tipo:'idea',texto:idea});
+  const partes=[];
+  if(fichaTxt)partes.push('## Ficha rápida\n'+fichaTxt.replace(/^.*idea central[^\n]*\n?/im,''));
+  if(S.capitulos)partes.push('## Resumen por capítulos\n'+texto('capitulos'));
+  if(S.critica)partes.push('## Crítica\n'+texto('critica'));
+  if(partes.length)add({tipo:'resumen',texto:partes.join('\n\n')});
+  /* enseñanzas */
+  if(S.ensenanzas){const t=sinCab(tabla(S.ensenanzas));
+    if(t.length)t.forEach(r=>{const c=/^\d+$/.test(r[0])?r.slice(1):r;add({tipo:'ensenanza',titulo:c[0]||'',texto:c[1]||'',respuesta:c[2]||''})});
+    else S.ensenanzas.filter(l=>l.trim()).forEach(l=>add({tipo:'ensenanza',texto:limpio(l)}))}
+  if(S.frases)S.frases.filter(l=>l.trim()&&!/⚠️/.test(l)).forEach(l=>add({tipo:'frase',texto:limpio(l).replace(/^>\s*/,'').replace(/\*\*/g,'')}));
+  if(S.conceptos)S.conceptos.filter(l=>l.trim()).forEach(l=>{const x=limpio(l).replace(/\*\*/g,''),i=x.indexOf(':');add(i>0&&i<60?{tipo:'concepto',titulo:x.slice(0,i).trim(),texto:x.slice(i+1).trim()}:{tipo:'concepto',texto:x})});
+  if(S.recomendados){sinCab(tabla(S.recomendados)).forEach(r=>{const merece=r[2]||'';
+    add({tipo:'recomendado',texto:(r[0]||'').replace(/\(probable\)/i,'').trim(),respuesta:[r[1],merece].filter(Boolean).join(' · '),crear:/^\s*s[ií]/i.test(merece)})})}
+  if(S.plan)sinCab(tabla(S.plan)).forEach(r=>add({tipo:'plan',titulo:r[0]||'',texto:r.slice(1).join(' ')}));
+  if(S.mapa){const m=S.mapa.filter(l=>/^\s*(#|[-*•]\s)/.test(l)).join('\n');if(m)add({tipo:'mapa',texto:m})}
+  if(S.autoeval){const preg=[],resp=[];let enR=false;
+    S.autoeval.forEach(l=>{if(/respuesta/i.test(l)){enR=true;return}if(/^\s*<\/?details|^\s*<summary/.test(l))return;
+      if(/^\s*\d+[.)]\s+/.test(l))(enR?resp:preg).push(limpio(l));else if(l.trim()){const a=enR?resp:preg;if(a.length)a[a.length-1]+=' '+l.trim()}});
+    preg.forEach((p,k)=>add({tipo:'pregunta',texto:p,respuesta:resp[k]||''}))}
+  if(S.flashcards)S.flashcards.filter(l=>l.includes(';')).forEach(l=>{const i=l.indexOf(';');add({tipo:'flashcard',texto:l.slice(0,i).trim(),respuesta:l.slice(i+1).trim()})});
+  if(S.comic){const tl=S.comic.filter(l=>/\|.*\|/.test(l));const i=S.comic.findIndex(l=>/pega esto|prompt/i.test(l));
+    const prompt=i>=0?S.comic.slice(i+1).filter(l=>l.trim()&&!/^un consejo|^fuentes/i.test(l.trim())).join('\n').trim():'';
+    add({tipo:'comic',texto:tl.join('\n'),moraleja:prompt})}
+  if(S.cuentos){const t=sinCab(tabla(S.cuentos));
+    if(t.length)t.forEach(r=>add({tipo:'cuento',titulo:(r[0]||'').replace(/\*\*/g,''),texto:r[1]||'',moraleja:(r[2]||'').replace(/^moraleja:\s*/i,'')}));
+    else{let c=null;S.cuentos.forEach(l=>{const x=l.trim();if(!x||/⚠️/.test(x)||x.startsWith('|'))return;
+      const m=x.match(/^[-•*]?\s*\**\s*moraleja\s*:?\**\s*:?\s*(.+)/i);
+      if(c&&m){c.moraleja=m[1].replace(/\*\*/g,'').trim();return}
+      const tt=x.match(/^(#{2,5}\s+|\*\*|[-•*]\s+\*\*)(.+?)(\*\*)?:?\s*$/);
+      if(tt&&x.length<90){c={libro_id:libroId,por:'Claude',tipo:'cuento',titulo:tt[2].replace(/\*\*/g,'').replace(/^\d+[.)]\s*/,''),texto:'',moraleja:''};out.push(c);return}
+      if(c)c.texto=(c.texto?c.texto+' ':'')+x.replace(/^[-•*]\s+/,'').replace(/\*\*/g,'')})}}
+  let n={};out.forEach(o=>{n[o.tipo]=(n[o.tipo]||0)+1;o.orden=n[o.tipo]});
+  return out;
+}
+
+/* ---------- lecturas ---------- */
+let EDL=null;
+function abiertaDe(M){return M.slice().reverse().find(x=>x.estado==='Leyendo'||x.estado==='Pendiente')}
+function miLectura(){
+  const M=lecDe(ED.id,YO),ab=abiertaDe(M),ult=M[M.length-1],cur=ab||ult,est=estadoDe(M),veces=M.filter(x=>x.estado==='Leído').length;
+  return `<div class="mil"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><b>${av(YO)} Mi lectura</b>${veces?`<span class="b vx">${veces===1?'Leído 1 vez':'Leído '+veces+' veces'}</span>`:''}</div>
+   <div class="seg" style="margin-bottom:8px">${ESTADOS.map(e=>`<button class="${est===e?'on':''}" onclick="miEstado('${e}')">${e}</button>`).join('')}</div>
+   ${cur?`<div class="rate" title="Tu nota">${[1,2,3,4,5].map(n=>`<button class="${n<=(+cur.valoracion||0)?'on':''}" onclick="miNota(${n})">★</button>`).join('')}</div>
+   <div class="f2" style="margin-top:6px"><div class="f"><label>Empezado el</label><input type="date" value="${esc(String(cur.fecha_inicio||'').slice(0,10))}" onchange="miFecha('fecha_inicio',this.value)"></div>
+   <div class="f"><label>Terminado el</label><input type="date" value="${esc(String(cur.fecha_fin||'').slice(0,10))}" onchange="miFecha('fecha_fin',this.value)"></div></div>`:'<div class="muted">Aún no lo tienes en tus lecturas. Márcalo arriba.</div>'}
+   ${veces&&!ab?`<button class="btn sec sm" onclick="miEstado('Leyendo')">🔁 Lo estoy releyendo</button> <button class="btn sec sm" onclick="nuevaLectura()">+ Añadir una lectura pasada</button>`:''}</div>`;
+}
+function lecturasFamilia(){
+  const T=lecDe(ED.id); const g={};T.forEach(x=>(g[x.lector]=g[x.lector]||[]).push(x));
+  const filas=Object.keys(g).sort((a,b)=>(a===YO?-1:b===YO?1:a.localeCompare(b))).map(n=>{const L=g[n],nv=L.filter(x=>x.estado==='Leído').length;
+    return `<div class="lgrp"><div class="ln">${av(n)} ${esc(n)} ${nv?`<span class="b vx">×${nv}</span>`:''}</div>${L.map(x=>`<div class="ap"><div class="tx"><span class="b ${esc(x.estado)}">${esc(x.estado)}</span> ${x.valoracion?`<span class="stars">${estrellas(x.valoracion)}</span>`:''}
+      <span class="muted">${x.fecha_inicio?esc(String(x.fecha_inicio).slice(0,10)):''}${x.fecha_fin?' → '+esc(String(x.fecha_fin).slice(0,10)):''}</span>${x.opinion?`<div class="txt" style="margin-top:4px">💬 ${esc(x.opinion)}</div>`:''}</div>
+      <div style="display:flex;gap:4px"><button class="del" style="color:var(--acc)" title="Editar" onclick="editarLectura(${x.id})">✏️</button><button class="del" title="Borrar" onclick="borrarLe(${x.id},this)">✕</button></div></div>`).join('')}</div>`}).join('');
+  return `<details class="sx" open><summary>👥 Lecturas de la familia ${T.length?`<span class="cnt">${T.length}</span>`:''}</summary><div class="sxb">${filas||'<div class="muted" style="margin-bottom:8px">Nadie lo ha leído todavía.</div>'}
+    ${EDL?formLectura():`<button class="btn sec sm" onclick="nuevaLectura()">+ Añadir lectura</button>`}</div></details>`;
+}
+function formLectura(){const x=EDL;
+  return `<div class="panel" style="margin-top:8px"><b>${x.id?'✏️ Editar lectura':'➕ Nueva lectura'}</b>
+   <div class="f2" style="margin-top:8px"><div class="f"><label>Lector</label><select onchange="EDL.lector=this.value">${LECTORES.map(n=>`<option ${x.lector===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+   <div class="f"><label>Estado</label><select onchange="EDL.estado=this.value">${ESTADOS.map(e=>`<option ${x.estado===e?'selected':''}>${e}</option>`).join('')}</select></div></div>
+   <div class="f2"><div class="f"><label>Empezado el</label><input type="date" value="${esc(String(x.fecha_inicio||'').slice(0,10))}" onchange="EDL.fecha_inicio=this.value"></div>
+   <div class="f"><label>Terminado el</label><input type="date" value="${esc(String(x.fecha_fin||'').slice(0,10))}" onchange="EDL.fecha_fin=this.value"></div></div>
+   <div class="f"><label>Nota</label><select onchange="EDL.valoracion=this.value"><option value="">Sin nota</option>${[1,2,3,4,5].map(n=>`<option value="${n}" ${+x.valoracion===n?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select></div>
+   <div class="f"><label>Opinión (opcional)</label><textarea rows="2" oninput="EDL.opinion=this.value">${esc(x.opinion||'')}</textarea></div>
+   <div class="row"><button class="btn sm" onclick="const l=EDL;EDL=null;guardarLe(l,'Lectura guardada ✔')">💾 Guardar</button><button class="btn sec sm" onclick="EDL=null;refrescarFicha()">Cancelar</button></div></div>`}
+function nuevaLectura(){EDL={libro_id:ED.id,lector:YO,estado:'Leído',fecha_inicio:'',fecha_fin:'',valoracion:'',opinion:''};refrescarFicha(true)}
+function editarLectura(id){EDL=Object.assign({},LECTURAS.find(x=>x.id==id));refrescarFicha(true)}
+function refrescarFicha(bajar){
+  if(ED&&ED.id&&$('modal').classList.contains('on')){const l=porId(ED.id);if(l)['estado','valoracion','fecha_inicio','fecha_fin','veces','otros'].forEach(k=>ED[k]=l[k]);
+    const sc=$('sheet').scrollTop;if(FT==='apuntes')apuntesLibro();else formulario(false);$('sheet').scrollTop=sc;
+    if(bajar)setTimeout(()=>{const f=document.querySelector('.sheet .panel b');const p=[...document.querySelectorAll('.sheet .panel')].pop();if(p)p.scrollIntoView({block:'center'})},30)}
+  pintar();
+}
+function guardarLe(le,msg){toast('Guardando…');
+  return run('saveLectura',le).then(r=>{const o=leObj(r),i=LECTURAS.findIndex(x=>String(x.id)===String(o.id));if(i>=0)LECTURAS[i]=o;else LECTURAS.push(o);derivar();toast(msg||'Guardado ✔');refrescarFicha()})
+  .catch(e=>toast('Error: '+(e.message||e)))}
+function borrarLe(id,btn){if(btn&&!btn.dataset.ok){btn.dataset.ok=1;btn.textContent='¿Borrar?';btn.style.fontSize='12px';return}
+  run('deleteLectura',id).then(()=>{LECTURAS=LECTURAS.filter(x=>String(x.id)!==String(id));derivar();toast('Lectura borrada');refrescarFicha()}).catch(()=>toast('No se pudo borrar'))}
+function miEstado(e,libroId){const id=libroId||ED.id,M=lecDe(id,YO),ab=abiertaDe(M),hoy=HOY(),yaLeido=M.some(x=>x.estado==='Leído');
+  if(e==='Leyendo'){if(ab)return guardarLe(Object.assign({},ab,{estado:'Leyendo',fecha_inicio:ab.fecha_inicio||hoy}),'¡A disfrutarlo! 📖');
+    return guardarLe({libro_id:id,lector:YO,estado:'Leyendo',fecha_inicio:hoy},yaLeido?'Relectura empezada 🔁':'¡A disfrutarlo! 📖')}
+  if(e==='Leído'){if(ab)return guardarLe(Object.assign({},ab,{estado:'Leído',fecha_fin:ab.fecha_fin||hoy}),'¡Terminado! 🎉');
+    if(yaLeido){toast('Ya lo tienes como leído. Si lo has vuelto a leer, añade otra lectura 🔁');return}
+    return guardarLe({libro_id:id,lector:YO,estado:'Leído'},'Marcado como leído ✔')}
+  if(e==='Pendiente'){if(ab)return guardarLe(Object.assign({},ab,{estado:'Pendiente'}),'Vuelve a tus pendientes');return guardarLe({libro_id:id,lector:YO,estado:'Pendiente'},'Añadido a tus pendientes ✔')}
+  if(e==='Abandonado'){if(ab)return guardarLe(Object.assign({},ab,{estado:'Abandonado',fecha_fin:hoy}),'Abandonado');
+    return guardarLe({libro_id:id,lector:YO,estado:'Abandonado',fecha_fin:hoy},'Marcado como abandonado')}
+}
+function curDe(){const M=lecDe(ED.id,YO);return abiertaDe(M)||M[M.length-1]}
+function miNota(n){const c=curDe();if(!c)return;guardarLe(Object.assign({},c,{valoracion:(+c.valoracion===n)?'':n}),'Nota guardada ✔')}
+function miFecha(k,v){const c=curDe();if(!c)return;guardarLe(Object.assign({},c,{[k]:v}),'Fecha guardada ✔')}
+function setE(e){ED.estado=e;if(e==='Leyendo'&&!ED.fecha_inicio)ED.fecha_inicio=HOY();if(e==='Leído'&&!ED.fecha_fin)ED.fecha_fin=HOY();
+  const sc=$('sheet').scrollTop;formulario(!ED.id);$('sheet').scrollTop=sc}
+function setV(n){ED.valoracion=(+ED.valoracion===n)?'':n;document.querySelectorAll('#rate button').forEach((b,i)=>b.classList.toggle('on',i<ED.valoracion))}
+function avisoDup(){
+  const k=claveTit(ED.titulo), e=$('dup'); if(!e)return;
+  const d=k.length>3?LIBROS.filter(l=>String(l.id)!==String(ED.id)&&claveTit(l.titulo).includes(k)).slice(0,3):[];
+  e.innerHTML=d.length?`<div class="dup">⚠️ Ya tienes algo parecido: ${d.map(l=>'<b>'+esc(l.titulo)+'</b> ('+esc(l.autor||'?')+')').join(', ')}</div>`:'';
+}
+let GB=[];
+function buscarGB(){
+  const q=$('gbq').value; if(!q.trim())return;
+  $('gbr').innerHTML='<div class="muted">Buscando…</div>';
+  run('buscarLibros',q).then(r=>{GB=r;
+    $('gbr').innerHTML=r.length?r.map((b,i)=>`<div class="gb" onclick="usarGB(${i})">${b.portada?`<img src="${esc(b.portada)}">`:'<div class="ph" style="width:40px;height:58px">?</div>'}<div><div class="t" style="font-weight:600">${esc(b.titulo)}</div><div class="muted">${esc(b.autor)} ${b.anio?'· '+esc(b.anio):''} ${b.paginas?'· '+b.paginas+' pág.':''}</div></div></div>`).join(''):'<div class="muted">Sin resultados. Rellénalo a mano 👇</div>';
+  }).catch(()=>$('gbr').innerHTML='<div class="muted">No se pudo consultar el buscador de libros.</div>');
+}
+function usarGB(i){const b=GB[i];['titulo','autor','genero','anio','paginas','isbn','idioma','portada'].forEach(k=>{if(b[k])ED[k]=b[k]});formulario(true);avisoDup()}
+
+function guardar(luegoApuntes){
+  if(!String(ED.titulo||'').trim()){toast('Pon al menos el título');return}
+  const datos=Object.assign({},ED), nuevo=!ED.id, le={estado:ED.estado,valoracion:ED.valoracion,fecha_inicio:ED.fecha_inicio,fecha_fin:ED.fecha_fin};
+  ['_n','estado','valoracion','fecha_inicio','fecha_fin','veces','otros'].forEach(k=>delete datos[k]);
+  EDL=null; $('modal').classList.remove('on'); ED=null; toast('Guardando…');
+  run('saveBook',datos).then(fila=>{
+    const o=aObj(fila), i=LIBROS.findIndex(l=>String(l.id)===String(o.id));
+    if(i>=0)LIBROS[i]=o;else LIBROS.push(o);
+    derivar();
+    if(nuevo&&le.estado)guardarLe(Object.assign({libro_id:o.id,lector:YO},le),'Libro añadido a tu lista ✔');
+    $('sync').textContent=LIBROS.length+' libros'; toast('Guardado ✔'); pintar();
+    if(luegoApuntes)abrir(o.id,'apuntes');
+  }).catch(e=>toast('Error al guardar: '+(e.message||e)));
+}
+function borrar(){
+  const b=$('bdel'); if(!b.dataset.ok){b.dataset.ok=1;b.textContent='¿Seguro? Pulsa otra vez';return}
+  const id=ED.id; cerrar();
+  run('deleteBook',id).then(()=>{LIBROS=LIBROS.filter(l=>String(l.id)!==String(id));$('sync').textContent=LIBROS.length+' libros';toast('Borrado');pintar()})
+  .catch(()=>toast('No se pudo borrar'));
+}
+function empezar(id){miEstado('Leyendo',id)}
+function cambiarEstado(id,e){miEstado(e,id)}
+let TER=null;
+function terminar(id){
+  const l=porId(id),M=lecDe(id,YO),ab=abiertaDe(M);
+  TER=Object.assign({libro_id:id,lector:YO},ab||{},{estado:'Leído',fecha_fin:HOY()});ED=null;
+  $('sheet').innerHTML=`<h3>🎉 ¡Terminado!</h3><div class="t" style="font-weight:600;margin-bottom:10px">${esc(l.titulo)}</div>
+   <div class="f"><label>¿Qué nota le das?</label><div class="rate" id="rate">${[1,2,3,4,5].map(n=>`<button class="${n<=(+TER.valoracion||0)?'on':''}" onclick="TER.valoracion=(+TER.valoracion===${n})?'':${n};document.querySelectorAll('#rate button').forEach((b,i)=>b.classList.toggle('on',i<TER.valoracion))">★</button>`).join('')}</div></div>
+   <div class="f"><label>Terminado el</label><input type="date" value="${TER.fecha_fin}" oninput="TER.fecha_fin=this.value"></div>
+   <div class="f"><label>Tu opinión (opcional)</label><textarea rows="3" oninput="TER.opinion=this.value">${esc(TER.opinion||'')}</textarea></div>
+   <div class="row"><button class="btn ok" onclick="finTerminar(true)">Guardar y escribir resumen ✍️</button><button class="btn sec" onclick="finTerminar()">Solo guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button></div>`;
+  $('modal').classList.add('on');
+}
+function finTerminar(apuntes){const t=TER;$('modal').classList.remove('on');guardarLe(t,'¡Terminado! 🎉').then(()=>{if(apuntes)abrir(t.libro_id,'apuntes')})}
+
+window.APPS_OK.push('App3');
+aplicarTam();
+/* ?libro=ID (desde Conocimientos): abre directamente su ficha */
+window.ARRANCA_BIB=()=>cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(window.LIBRO_INI,'apuntes')}:null);
+arrancarWeb();
+</script>
+
+<style>
+#zoomC{position:fixed;inset:0;background:rgba(20,12,6,.94);z-index:60;display:none;touch-action:none;overflow:hidden;user-select:none}
+#zoomC.on{display:block}
+#zoomC img{position:absolute;left:50%;top:50%;max-width:96vw;max-height:86vh;transform-origin:0 0;will-change:transform;background:#fff;border-radius:6px;-webkit-user-drag:none}
+#zoomC .zb{position:absolute;display:flex;gap:8px;z-index:2}
+#zoomC .zb button,#zoomC .zb a{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;min-width:44px;height:44px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 10px;font-family:inherit}
+#zoomC .zt{top:12px;right:12px}
+#zoomC .zbot{bottom:16px;left:50%;transform:translateX(-50%)}
+#zoomC .zh{position:absolute;top:14px;left:14px;right:120px;line-height:1.3;color:rgba(255,255,255,.7);font-size:13px}
+.czona{border:2px dashed #cdb89c;border-radius:14px;background:#fffaf2;min-height:120px;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;cursor:pointer;text-align:center;color:var(--soft);font-size:13px;outline:none;position:relative;margin-top:6px}
+.czona:focus{border-color:var(--acc);background:#fff}
+.czona.sobre{border-color:var(--acc);background:#fbefe2;color:var(--acc)}
+.czona img{max-width:110px;max-height:110px;object-fit:contain;border-radius:6px;background:#fff;float:none!important;margin:0!important;height:auto!important}
+.czona .czt b{display:block;font-size:22px;margin-bottom:4px}
+.czona.subiendo::after{content:'Subiendo…';position:absolute;inset:0;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--acc);border-radius:12px}
+.czb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}
+.czb .btn{flex:1;min-width:84px}
+.czu{display:flex;gap:6px;margin-bottom:6px}.czu input{flex:1;padding:7px 10px;font-size:13px}
+.ptap{float:right;margin:0 0 8px 10px;position:relative}
+.ptap .pvac{width:76px;height:110px;border-radius:6px;border:2px dashed #cdb89c;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--soft);cursor:pointer;text-align:center;background:#fffaf2}
+.ptap .pvac b{font-size:24px}
+.pcam{position:absolute;right:-8px;bottom:-4px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:var(--acc);color:#fff;font-size:14px;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.pdet{margin-bottom:10px}.pdet summary{cursor:pointer;color:var(--acc);font-size:13px;font-weight:600}
+</style>
+<script>
+/* ---------- IMÁGENES: portada, infografía y cómic ----------
+ * Formas de ponerlas: subir archivo, hacer foto (cámara del móvil), arrastrar, pegar (Ctrl+V o botón) o enlace.
+ * Y verlas en grande con zoom: pellizcar, rueda, doble toque, arrastrar y botones.
+ */
+function bZid(d){return 'cz_'+d}
+function bZona(d,img){const q="'"+d+"'";
+  return `<div class="czona" id="${bZid(d)}" tabindex="0" data-dest="${d}" onclick="bElegir(${q})" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="bDrop(event,${q})">`+
+    (img?`<img src="${esc(img)}" onclick="event.stopPropagation();ampliar(this.src)" title="Ampliar">`:'')+
+    `<div class="czt"><b>🖼️</b>Arrastra aquí la imagen,<br>pégala con <b style="display:inline;font-size:13px">Ctrl+V</b> o toca para elegirla</div></div>`+
+    `<div class="czb"><button type="button" class="btn sec sm" onclick="bElegir(${q})">📁 Subir</button><button type="button" class="btn sec sm" onclick="bElegir(${q},1)">📸 Foto</button><button type="button" class="btn sec sm" onclick="bPegarBoton(${q})">📋 Pegar</button>${img?`<button type="button" class="btn sec sm" onclick="bPoner(${q},'')">✕ Quitar</button>`:''}</div>`+
+    `<div class="czu"><input id="${bZid(d)}_url" placeholder="…o pega el enlace de la imagen o de la página del libro"><button type="button" class="btn sec sm" onclick="bUrl(${q},document.getElementById('${bZid(d)}_url').value)">🔗 Traer</button></div>`}
+
+/* --- en la ficha del libro: portada con 📷 y recuadro para cambiarla --- */
+const _formularioF=formulario;
+formulario=function(nuevo){_formularioF(nuevo);
+  if(!ED||(!nuevo&&FT==='apuntes'))return;
+  const sh=$('sheet'),img=[...sh.querySelectorAll('img')].find(i=>i.getAttribute('onclick')&&i.getAttribute('onclick').indexOf('ampliar')===0&&i.style.float==='right');
+  const caja=document.createElement('div');caja.className='ptap';
+  if(img){img.style.margin='0';img.style.float='none';img.parentNode.insertBefore(caja,img);caja.appendChild(img)}
+  else{caja.innerHTML='<div class="pvac" onclick="bAbrirPortada()"><b>📷</b>Poner<br>portada</div>';const dup=$('dup');dup.parentNode.insertBefore(caja,dup)}
+  caja.insertAdjacentHTML('beforeend','<button class="pcam" title="Cambiar portada" onclick="event.stopPropagation();bAbrirPortada()">📷</button>');
+  $('dup').insertAdjacentHTML('beforebegin','<details class="pdet" id="pdet"'+(B.abierta?' open':'')+' ontoggle="B.abierta=this.open"><summary>🖼️ '+(ED.portada?'Cambiar la portada':'Poner la portada')+'</summary>'+bZona('portada',ED.portada)+'</details>');
+};
+const B={abierta:false,ult:''};
+function bAbrirPortada(){const d=$('pdet');if(!d)return;d.open=true;B.abierta=true;d.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>{const z=$(bZid('portada'));if(z)z.focus()},250)}
+
+/* --- en los apuntes: infografía y cómic --- */
+const _apuntesLibroF=apuntesLibro;
+apuntesLibro=function(){_apuntesLibroF();
+  const inf=unico('infografia'),com=unico('comic');
+  const iu=$('infU');if(iu){const row=iu.closest('.addrow');row.insertAdjacentHTML('beforebegin','<div class="muted" style="margin:4px 0 2px">Pon la imagen de la infografía:</div>'+bZona('infografia',inf&&inf.url));}
+  const cu=$('coU');if(cu)cu.insertAdjacentHTML('beforebegin','<div class="muted" style="margin:4px 0 2px">Imagen del cómic:</div>'+bZona('comic',com&&com.url));
+};
+
+/* --- poner la imagen donde toque --- */
+function bPoner(d,u){
+  const z=$(bZid(d));if(z)z.classList.remove('subiendo');
+  if(d==='portada'){
+    if(!ED)return;ED.portada=u;
+    if(!ED.id){toast(u?'Portada puesta ✔ (se guarda con el libro)':'Portada quitada');const sc=$('sheet').scrollTop;formulario(true);$('sheet').scrollTop=sc;return}
+    const id=ED.id;toast('Guardando portada…');
+    run('saveBook',{id:id,portada:u}).then(fila=>{const o=aObj(fila),i=LIBROS.findIndex(l=>String(l.id)===String(o.id));if(i>=0)LIBROS[i]=o;derivar();
+      if(ED&&String(ED.id)===String(id)){ED.portada=u;const sc=$('sheet').scrollTop;formulario(false);$('sheet').scrollTop=sc}
+      toast(u?'📷 Portada guardada ✔':'Portada quitada');pintar()}).catch(e=>toast('Error: '+(e.message||e)));
+    return}
+  if(d==='infografia'){if(!u){const r=unico('infografia');if(r)borrarAp(r.id);return}guardarUnico('infografia',{texto:'Infografía one-page',url:u,respuesta:u});return}
+  if(d==='comic'){const c=unico('comic');if(!u&&!c)return;guardarUnico('comic',{texto:(c&&c.texto)||'Cómic-resumen',moraleja:(c&&c.moraleja)||'',url:u});return}
+}
+function bElegir(d,camara){
+  const i=document.createElement('input');i.type='file';i.accept='image/'+'*';
+  if(camara)i.setAttribute('capture','environment');
+  i.onchange=()=>{if(i.files[0])bSubir(d,i.files[0])};i.click()}
+function bImagenDe(dt){
+  if(!dt)return {};
+  const fs=[].slice.call(dt.files||[]).concat([].slice.call(dt.items||[]).filter(i=>i.kind==='file').map(i=>i.getAsFile()));
+  const f=fs.find(x=>x&&/^image\//.test(x.type));if(f)return {blob:f};
+  const html=dt.getData&&dt.getData('text/html')||'';const m=html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if(m&&/^https?:/i.test(m[1]))return {url:m[1].replace(/&amp;/g,'&')};
+  const t=(dt.getData&&(dt.getData('text/uri-list')||dt.getData('text/plain'))||'').trim().split('\n')[0];
+  if(/^https?:\S+$/i.test(t))return {url:t};
+  return {}}
+function bDrop(ev,d){ev.preventDefault();ev.stopPropagation();ev.currentTarget.classList.remove('sobre');
+  const x=bImagenDe(ev.dataTransfer);if(x.blob)return bSubir(d,x.blob);if(x.url)return bUrl(d,x.url);toast('Eso no parece una imagen')}
+function bReducir(blob,max){return new Promise((ok,ko)=>{const rd=new FileReader();rd.onerror=ko;rd.onload=()=>{const im=new Image();im.onerror=()=>ko(new Error('No se pudo leer la imagen'));
+  im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.src=rd.result};rd.readAsDataURL(blob)})}
+function bSubir(d,blob){const z=$(bZid(d));if(z)z.classList.add('subiendo');toast('📤 Subiendo imagen…');
+  bReducir(blob,d==='portada'?1200:2400).then(b64=>run('subirImagen',d+'-'+Date.now()+'.jpg','image/jpeg',b64)).then(u=>bPoner(d,u))
+   .catch(e=>{if(z)z.classList.remove('subiendo');toast('Error: '+(e.message||e))})}
+function bUrl(d,url){url=String(url||'').trim();if(!url)return toast('Pega un enlace');const z=$(bZid(d));if(z)z.classList.add('subiendo');toast('🔗 Trayendo la imagen…');
+  run('imagenDeUrl',url).then(u=>bPoner(d,u)).catch(e=>{if(z)z.classList.remove('subiendo');toast('⚠️ '+(e.message||e))})}
+function bPegarBoton(d){
+  const foco=()=>{const z=$(bZid(d));if(z)z.focus();toast('Pulsa Ctrl+V (en el móvil: mantén pulsado el recuadro › Pegar)')};
+  if(!navigator.clipboard||!navigator.clipboard.read)return foco();
+  navigator.clipboard.read().then(items=>{
+    for(const it of items){const t=it.types.find(y=>/^image\//.test(y));if(t)return it.getType(t).then(b=>bSubir(d,b))}
+    return navigator.clipboard.readText().then(u=>{u=(u||'').trim();if(/^https?:/i.test(u))bUrl(d,u);else toast('En el portapapeles no hay ninguna imagen')})
+  }).catch(foco)}
+/* Ctrl+V: al recuadro seleccionado; con la ficha abierta y una imagen copiada, va a la portada */
+document.addEventListener('focusin',e=>{const z=e.target&&e.target.closest&&e.target.closest('.czona');if(z)B.ult=z.dataset.dest});
+document.addEventListener('paste',ev=>{
+  if(!$('modal').classList.contains('on')||!ED)return;
+  const a=document.activeElement,zs=[...document.querySelectorAll('#sheet .czona')];if(!zs.length)return;
+  const enZona=a&&a.classList&&a.classList.contains('czona');
+  const x=bImagenDe(ev.clipboardData);
+  if(x.blob){const d=enZona?a.dataset.dest:(zs.find(z=>z.dataset.dest===B.ult)?B.ult:(zs.find(z=>z.dataset.dest==='portada')?'portada':''));if(!d)return;ev.preventDefault();bSubir(d,x.blob);return}
+  if(x.url&&enZona){ev.preventDefault();bUrl(a.dataset.dest,x.url)}});
+
+/* ---------- Ver en grande con zoom ---------- */
+function bGrande(u){u=String(u||'');
+  if(/googleusercontent\.com\/d\//.test(u))return u.replace(/=w\d+(-h\d+)?$/,'')+'=w2000';
+  if(/drive\.google\.com\/thumbnail/.test(u))return u.replace(/sz=w\d+/,'sz=w2400');
+  return u.replace(/-M\.jpg$/,'-L.jpg').replace(/zoom=\d/,'zoom=0')}
+function ampliar(url){zoomImg(bGrande(url),url)}
+var ZC={s:1,x:0,y:0,p:{},m0:null,tap:0};
+function zq(s){return document.querySelector(s)}
+function zoomImg(src,alt){
+  var z=zq('#zoomC');
+  if(!z){
+    z=document.createElement('div');z.id='zoomC';
+    z.innerHTML='<div class="zh">Pellizca o usa la rueda para ampliar · doble toque para acercar</div><img id="zoomI" referrerpolicy="no-referrer" draggable="false">'+
+      '<div class="zb zt"><a id="zoomA" target="_blank" title="Abrir original">↗</a><button onclick="zoomCerrar()">✕</button></div>'+
+      '<div class="zb zbot"><button onclick="zoomPaso(1/1.5)">−</button><button onclick="zoomReset()">⤢</button><button onclick="zoomPaso(1.5)">+</button></div>';
+    document.body.appendChild(z);
+    var I=z.querySelector('img');
+    z.addEventListener('pointerdown',function(e){if(e.target.closest('.zb'))return;z.setPointerCapture(e.pointerId);ZC.p[e.pointerId]={x:e.clientX,y:e.clientY};zoomInicioGesto()});
+    z.addEventListener('pointermove',function(e){if(!ZC.p[e.pointerId])return;ZC.p[e.pointerId]={x:e.clientX,y:e.clientY};zoomMover()});
+    var fin=function(e){
+      if(!ZC.p[e.pointerId])return;
+      var mov=ZC.m0&&Math.abs(e.clientX-ZC.m0.cx)+Math.abs(e.clientY-ZC.m0.cy)>8;
+      delete ZC.p[e.pointerId];zoomInicioGesto();
+      if(!Object.keys(ZC.p).length&&!mov){
+        var t=Date.now();
+        if(t-ZC.tap<320){ZC.tap=0;if(ZC.s>1.05)zoomReset();else zoomEn(2.5,e.clientX,e.clientY)}
+        else{ZC.tap=t;if(e.target===z)setTimeout(function(){if(ZC.tap===t&&ZC.s<=1.05)zoomCerrar()},330)}
+      }};
+    z.addEventListener('pointerup',fin);z.addEventListener('pointercancel',fin);
+    z.addEventListener('wheel',function(e){e.preventDefault();zoomEn(ZC.s*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false});
+    I.addEventListener('load',zoomReset);
+    document.addEventListener('keydown',function(e){if(!zq('#zoomC.on'))return;e.stopImmediatePropagation();if(e.key==='Escape')zoomCerrar();if(e.key==='+'||e.key==='=')zoomPaso(1.5);if(e.key==='-')zoomPaso(1/1.5);if(e.key==='0')zoomReset()},true);
+  }
+  var I=zq('#zoomI');I.onerror=function(){I.onerror=null;if(alt&&I.src!==alt)I.src=alt};I.src=src;zq('#zoomA').href=src;
+  z.classList.add('on');zoomReset()}
+function zoomCerrar(){var z=zq('#zoomC');if(z)z.classList.remove('on');ZC.p={}}
+function zoomAplicar(){
+  var I=zq('#zoomI');if(!I)return;
+  var w=I.offsetWidth,h=I.offsetHeight;
+  if(ZC.s<=1){ZC.s=1;ZC.x=0;ZC.y=0}
+  else{var mx=Math.max(0,(w*ZC.s-innerWidth)/2+40),my=Math.max(0,(h*ZC.s-innerHeight)/2+40);ZC.x=Math.min(mx,Math.max(-mx,ZC.x));ZC.y=Math.min(my,Math.max(-my,ZC.y))}
+  I.style.transform='translate('+(-w*ZC.s/2+ZC.x)+'px,'+(-h*ZC.s/2+ZC.y)+'px) scale('+ZC.s+')'}
+function zoomReset(){ZC.s=1;ZC.x=0;ZC.y=0;zoomAplicar()}
+function zoomEn(ns,cx,cy){ns=Math.min(8,Math.max(1,ns));
+  var ox=cx-innerWidth/2-ZC.x,oy=cy-innerHeight/2-ZC.y,k=ns/ZC.s;
+  ZC.x-=ox*(k-1);ZC.y-=oy*(k-1);ZC.s=ns;zoomAplicar()}
+function zoomPaso(f){zoomEn(ZC.s*f,innerWidth/2,innerHeight/2)}
+function zoomPuntos(){return Object.keys(ZC.p).map(function(k){return ZC.p[k]})}
+function zoomInicioGesto(){var P=zoomPuntos();if(!P.length){ZC.m0=null;return}
+  var cx=P.reduce(function(a,p){return a+p.x},0)/P.length,cy=P.reduce(function(a,p){return a+p.y},0)/P.length;
+  ZC.m0={cx:cx,cy:cy,x:ZC.x,y:ZC.y,s:ZC.s,d:P.length>1?Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y):0}}
+function zoomMover(){var P=zoomPuntos(),m=ZC.m0;if(!m||!P.length)return;
+  var cx=P.reduce(function(a,p){return a+p.x},0)/P.length,cy=P.reduce(function(a,p){return a+p.y},0)/P.length;
+  if(P.length>1&&m.d){var ns=Math.min(8,Math.max(1,m.s*Math.hypot(P[0].x-P[1].x,P[0].y-P[1].y)/m.d)),k=ns/m.s;
+    var ox=m.cx-innerWidth/2-m.x,oy=m.cy-innerHeight/2-m.y;
+    ZC.s=ns;ZC.x=m.x-ox*(k-1)+(cx-m.cx);ZC.y=m.y-oy*(k-1)+(cy-m.cy)}
+  else if(ZC.s>1){ZC.x=m.x+cx-m.cx;ZC.y=m.y+cy-m.cy}
+  zoomAplicar()}
+window.APPS_OK.push('Fotos');
+</script>
+
+
+<style>.cxw{position:relative;display:block}.cxw>input{padding-right:40px!important}.cxb{position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:#e7e2da;color:#444;width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:12px;line-height:24px;padding:0;text-align:center}.cxb:hover{background:#d6cfc4}</style>
+<script>
+/* ✕ para borrar lo escrito en todos los buscadores (también Esc) */
+(function(){
+  var SEL='input.buscar:not([type=password]), .search input';
+  function pon(i){
+    if(i.dataset.cx)return; i.dataset.cx='1';
+    var w=document.createElement('span'); w.className='cxw';
+    var mb=getComputedStyle(i).marginBottom; if(mb&&mb!=='0px'){w.style.marginBottom=mb;i.style.marginBottom='0'}
+    var foco=document.activeElement===i, s0=i.selectionStart, s1=i.selectionEnd;
+    i.parentNode.insertBefore(w,i); w.appendChild(i);
+    if(foco){try{i.focus();i.setSelectionRange(s0,s1)}catch(e){}}   /* al mover el buscador no se pierde el cursor */
+    var b=document.createElement('button'); b.type='button'; b.className='cxb'; b.title='Borrar (Esc)'; b.textContent='✕';
+    var ver=function(){b.style.display=i.value?'':'none'};
+    b.onmousedown=function(e){e.preventDefault()};
+    b.onclick=function(){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));ver();try{i.focus()}catch(e){}};
+    w.appendChild(b); i.addEventListener('input',ver);
+    i.addEventListener('keydown',function(e){if(e.key==='Escape'&&i.value){e.preventDefault();e.stopPropagation();b.click()}});
+    ver();
+  }
+  function todo(){document.querySelectorAll(SEL).forEach(pon)}
+  new MutationObserver(todo).observe(document.body,{childList:true,subtree:true}); todo();
+})();
+</script>
+
+<style>.selr{outline:2px solid #f59e0b!important;outline-offset:-2px;background:#fff7e0!important}</style>
+<script>
+/* ↓ ↑ para moverte por los resultados de cualquier buscador · Enter abre el marcado */
+(function(){
+  var IDX=-1;
+  function esBusc(el){return el&&el.tagName==='INPUT'&&el.type!=='password'&&(el.classList.contains('buscar')||!!el.closest('.search'))}
+  function items(){return [].slice.call(document.querySelectorAll(window.RES_SEL||'#main .item')).filter(function(x){return x.offsetParent!==null})}
+  function marca(L){L.forEach(function(x,i){x.classList.toggle('selr',i===IDX)});if(L[IDX])L[IDX].scrollIntoView({block:'nearest',behavior:'smooth'})}
+  document.addEventListener('input',function(e){if(esBusc(e.target))IDX=-1},true);
+  document.addEventListener('keydown',function(e){
+    var el=e.target;if(!esBusc(el))return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      var L=items();if(!L.length)return;e.preventDefault();
+      IDX=e.key==='ArrowDown'?Math.min(L.length-1,IDX+1):Math.max(-1,IDX-1);marca(L);
+    }else if(e.key==='Enter'){
+      if(el.dataset.todo){e.preventDefault();var b=document.getElementById('bTodo');if(!el.value.trim())return;if(b){b.focus();b.click();setTimeout(function(){if(typeof toast==='function')toast('Pulsa 🔍 Buscar para ir a los resultados')},700)}return}
+      var L2=items();if(IDX>=0&&L2[IDX]){e.preventDefault();var it=L2[IDX];IDX=-1;it.click()}
+    }
+  });
+})();
+</script>
+
+<script>
+/* Resultados de la Biblioteca: lo buscado en amarillo (sin mayúsculas ni acentos) y ↓ ↑ para moverse */
+window.RES_SEL='#lista .card, #la .card, #lap .ap, #resIni .card, #resIni .ap';
+function quitarAcB(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function marcarB(root,q){
+  var pal=quitarAcB(q).split(/\s+/).filter(function(p){return p.length>=2});if(!pal.length||!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.nodeValue.trim()&&n.parentElement&&n.parentElement.closest('.card,.ap')&&!n.parentElement.closest('input,textarea,select,script,style,mark,button,.b')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  var nodos=[];while(w.nextNode())nodos.push(w.currentNode);
+  nodos.forEach(function(n){
+    var o=n.nodeValue,nm='',map=[];
+    for(var i=0;i<o.length;i++){var c=quitarAcB(o[i]);for(var j=0;j<c.length;j++){nm+=c[j];map.push(i)}}
+    var r=[];pal.forEach(function(p){var k=nm.indexOf(p);while(k>=0){r.push([map[k],map[k+p.length-1]+1]);k=nm.indexOf(p,k+p.length)}});
+    if(!r.length)return;r.sort(function(a,b){return a[0]-b[0]});var u=[];
+    r.forEach(function(x){var l=u[u.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else u.push(x.slice())});
+    var fr=document.createDocumentFragment(),pos=0;
+    u.forEach(function(ab){if(ab[0]>pos)fr.appendChild(document.createTextNode(o.slice(pos,ab[0])));var m=document.createElement('mark');m.className='bq';m.textContent=o.slice(ab[0],ab[1]);fr.appendChild(m);pos=ab[1]});
+    if(pos<o.length)fr.appendChild(document.createTextNode(o.slice(pos)));n.parentNode.replaceChild(fr,n)});
+}
+(function(){
+  var _l=lista,_a=listaAutores,_p=listaAp;
+  lista=function(){_l.apply(this,arguments);try{marcarB(document.getElementById('lista'),F.q)}catch(e){}};
+  listaAutores=function(){_a.apply(this,arguments);try{marcarB(document.getElementById('la'),QA)}catch(e){}};
+  listaAp=function(){_p.apply(this,arguments);try{marcarB(document.getElementById('lap'),QAP)}catch(e){}};
+})();
+</script>
+<style>mark.bq{background:#FDE68A;color:inherit;border-radius:3px;padding:0 1px}</style>
+</body>
+</html>

@@ -4,7 +4,7 @@
 //   · enlace   → leer los datos de un enlace (YouTube, Spotify, podcasts, webs) y que la IA proponga tema
 //   · imagen   → traer una imagen de un enlace (imagen directa, miniatura de YouTube u og:image) y guardarla en el cajón «conocimientos-img»
 //   · probar   → comprobar la clave y decir qué modelo se usa
-// Solo responde al dueño: lo comprueba la propia base de datos con mt_soy_yo() y la sesión de quien llama.
+// Solo responde al dueño (y a la familia, solo para «imagen»): lo comprueba la propia base de datos con mt_familia() y la sesión de quien llama.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
@@ -14,12 +14,13 @@ const CORS = {
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-async function esDueno(req: Request): Promise<boolean> {
+/* ¿Quién llama? «Juan Diego» = el dueño (todo); Toñi, Alba o Sofía = la familia (solo lo de la Biblioteca); null = nadie */
+async function quien(req: Request): Promise<string | null> {
   const auth = req.headers.get("Authorization") || "";
-  if (!auth) return false;
+  if (!auth) return null;
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-  const r = await sb.rpc("mt_soy_yo");
-  return !r.error && r.data === true;
+  const r = await sb.rpc("mt_familia");
+  return r.error || !r.data ? null : String(r.data);
 }
 
 /* ---------------- Gemini ---------------- */
@@ -182,7 +183,7 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
 }
 
 /* ---------------- Traer una imagen de un enlace y guardarla en el cajón público ---------------- */
-async function imagenDeUrl(u: string): Promise<string> {
+async function imagenDeUrl(u: string, bib = false): Promise<string> {
   u = String(u || "").trim(); if (!/^https?:/i.test(u)) u = "https://" + u;
   const yt = idYoutube(u); if (yt && esYoutube(u)) u = "https://img.youtube.com/vi/" + yt + "/hqdefault.jpg";
   let r = await fetch(u, { headers: { "User-Agent": UA["User-Agent"] }, redirect: "follow" });
@@ -200,7 +201,7 @@ async function imagenDeUrl(u: string): Promise<string> {
   if (bytes.length > 15 * 1024 * 1024) throw new Error("La imagen es demasiado grande");
   const ext = ((ct.split("/")[1] || "jpg").split(";")[0] || "jpg").replace("jpeg", "jpg");
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const ruta = "web/" + Date.now().toString(36) + "-" + crypto.randomUUID().slice(0, 8) + "." + ext;
+  const ruta = (bib ? "bib/" : "web/") + Date.now().toString(36) + "-" + crypto.randomUUID().slice(0, 8) + "." + ext;
   const up = await sb.storage.from("conocimientos-img").upload(ruta, bytes, { contentType: ct.split(";")[0], upsert: false });
   if (up.error) throw new Error("No se ha podido guardar la imagen: " + up.error.message);
   return sb.storage.from("conocimientos-img").getPublicUrl(ruta).data.publicUrl;
@@ -208,18 +209,21 @@ async function imagenDeUrl(u: string): Promise<string> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (!(await esDueno(req))) return json({ error: "Sin permiso" }, 403);
+  const q = await quien(req);
+  if (!q) return json({ error: "Sin permiso" }, 403);
   try {
     const b = await req.json();
+    // la familia solo puede traer imágenes (portadas de la Biblioteca); lo demás, solo el dueño
+    if (q !== "Juan Diego" && b.accion !== "imagen") return json({ error: "Sin permiso" }, 403);
     const tieneClave = !!Deno.env.get("GEMINI_KEY");
     switch (b.accion) {
       case "gemini": { const r = await gemini(b.parts || [], !!b.json, !!b.busqueda); return json({ resultado: r, modelo: ULTIMO }); }
       case "enlace": return json({ resultado: await datosEnlace(b.url, b.coleccion || "", b.temas || [], b.generos || [], tieneClave) });
-      case "imagen": return json({ resultado: await imagenDeUrl(b.url) });
+      case "imagen": return json({ resultado: await imagenDeUrl(b.url, !!b.bib) });
       case "probar": { const ms = await modelosFlash(); const t = await gemini([{ text: 'Di "hola" y nada más.' }], false); return json({ resultado: { modelo: ULTIMO || ms[0], respuesta: t, tieneClave } }); }
       case "estado": return json({ resultado: { tieneClave } });
       // Para los resúmenes largos (vídeos) la página llama a Gemini directamente (aquí hay un límite de 150 s):
-      // solo a ti (esDueno), te da la clave y los modelos a probar.
+      // solo a ti (el dueño), te da la clave y los modelos a probar.
       case "acceso_gemini": return json({ resultado: { clave: GK(), modelos: (await modelosFlash()).slice(0, 3) } });
       default: return json({ error: "Acción desconocida" }, 400);
     }
