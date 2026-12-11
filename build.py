@@ -61,6 +61,8 @@ h = rep(h, 'title="Volver a leer todo de la hoja"', 'title="Volver a leer todo d
 h = rep(h, 'Se guardan en tu Drive, en «Mis Apps › Conocimientos – adjuntos».', 'Se guardan en Supabase (privados: solo los abres tú).')
 # si el aviso es nuestro (vídeo largo → transcripción), se enseña tal cual
 h = rep(h, ": 'Gemini ha devuelto un error.'}</p>", ": /transcripci/i.test(msg) ? esc(msg) : 'Gemini ha devuelto un error.'}</p>")
+# los enlaces a la Biblioteca llevan la versión: así el navegador nunca abre una copia vieja guardada en caché
+h = h.replace("window.APP_URL+'?app=bib", "window.APP_URL+'?v=" + BUILD + "&app=bib")
 (B/'index.html').write_text(autoActualiza(h), encoding='utf-8')
 print('OK', len(h))
 
@@ -111,5 +113,6 @@ header .sync{color:var(--soft)}
 </style>
 </head>''')
 (B/'biblioteca').mkdir(exist_ok=True)
+bib = bib.replace("window.APP_URL+'?q='", "window.APP_URL+'?v=" + BUILD + "&q='").replace('onclick="this.href=window.APP_URL"', 'onclick="this.href=window.APP_URL+\'?v=' + BUILD + '\'"')
 (B/'biblioteca/index.html').write_text(autoActualiza(bib), encoding='utf-8')
 print('BIB OK', len(bib))
