@@ -113,6 +113,9 @@ header .sync{color:var(--soft)}
 </style>
 </head>''')
 (B/'biblioteca').mkdir(exist_ok=True)
+(B/'completar_bib.js').write_text((B/'web/completar_bib.js').read_text(encoding='utf-8'), encoding='utf-8')
+vc = hashlib.md5((B/'completar_bib.js').read_bytes()).hexdigest()[:8]
+bib = rep(bib, "arrancarWeb();", "arrancarWeb();\n</script>\n<script src=\"../completar_bib.js?v=" + vc + "\"></script>\n<script>")
 bib = bib.replace("window.APP_URL+'?q='", "window.APP_URL+'?v=" + BUILD + "&q='").replace('onclick="this.href=window.APP_URL"', 'onclick="this.href=window.APP_URL+\'?v=' + BUILD + '\'"')
 (B/'biblioteca/index.html').write_text(autoActualiza(bib), encoding='utf-8')
 print('BIB OK', len(bib))
