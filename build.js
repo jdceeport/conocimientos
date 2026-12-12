@@ -88,7 +88,15 @@ if (i < 0) fallo('no encuentro el primer script');
 escribir(path.join(B, 'servidor.js'), servidor);
 escribir(path.join(B, 'arranque.js'), arr);
 const v = md5(servidor + arr);
-const SUPA = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>';
+// supabase-js 2.120.0 servido desde la propia web (web/supabase.js), no desde cdn.jsdelivr.net: algunos operadores
+// españoles bloquean jsDelivr (p. ej. en los partidos de LaLiga) y entonces la app no abría. La huella SRI es la del
+// paquete oficial; si el archivo cambia, la construcción se para.
+const SRI_SUPA = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
+{ const bytes = fs.readFileSync(path.join(B, 'web/supabase.js'));
+  if ('sha384-' + crypto.createHash('sha384').update(bytes).digest('base64') !== SRI_SUPA) fallo('web/supabase.js no es el supabase-js 2.120.0 oficial');
+  fs.writeFileSync(path.join(B, 'supabase.js'), bytes); }
+const supa = (ruta) => '<script src="' + ruta + 'supabase.js" integrity="' + SRI_SUPA + '"></script>';
+const SUPA = supa('');
 const inyec = SUPA + '\n<script src="servidor.js?v=' + v + '"></script>\n<script src="arranque.js?v=' + v + '"></script>\n';
 h = h.slice(0, i) + inyec + h.slice(i);
 // gsr(): en vez de google.script.run.llamar(LLAVE…), el servidor de la página
@@ -126,7 +134,7 @@ bib = rep(bib, '</head>', `<title>Mi Biblioteca</title>
 .entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6dccf;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer}
 .entrada .sec{background:none;border:1px solid #e6dccf;border-radius:10px;padding:8px 14px;cursor:pointer}
 </style>
-${SUPA}
+${supa('../')}
 <script src="../servidor.js?v=${vb}"></script>
 <script src="../arranque_bib.js?v=${vb}"></script>
 </head>`);
