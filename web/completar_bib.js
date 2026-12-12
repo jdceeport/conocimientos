@@ -220,7 +220,8 @@
       '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin-bottom:12px">' +
       CAMPOS.map(function (c) { return '<div class="stat" style="cursor:default"><b>' + cuenta(c[0]) + '</b><small>sin ' + c[1].split(' ').slice(1).join(' ').toLowerCase() + '</small></div>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="cmpCampo" onchange="cmpCampo(this.value)" style="flex:1;min-width:200px">' + opts + '</select>' +
-      '<button class="btn" onclick="cmpBuscar()" ' + (n ? '' : 'disabled') + '>▶ Buscar ' + Math.min(LOTE, n) + ' libros</button></div>' +
+      '<button class="btn" onclick="cmpBuscar()" ' + (n ? '' : 'disabled') + '>▶ Buscar ' + Math.min(LOTE, n) + ' libros</button>' +
+      '<button class="btn" style="background:#059669" onclick="cmpBuscar(true)" ' + (n ? '' : 'disabled') + ' title="Repasa todos y guarda solo los seguros (✅). Los dudosos te los enseño al final.">🚀 Repasar los ' + n + ' y guardar los seguros</button></div>' +
       '<div class="muted" style="margin-top:6px">' + n + ' libros por revisar' + (nno ? ' · ' + nno + ' que no encontré otras veces (no los repito; <a href="#" onclick="cmpOlvidar();return false">volver a intentarlo</a>)' : '') + '</div>' +
       '<div id="cmpRes" style="margin-top:12px"></div>');
   };
@@ -228,22 +229,38 @@
   window.cmpCampo = function (v) { C.campo = v; abrirCompletar(); };
   window.cmpOlvidar = function () { NO_ENC = {}; guardaNoEnc(); abrirCompletar(); };
 
-  window.cmpBuscar = function () {
+  // todo = false: un lote de 20 que revisas tú. todo = true: barrido de todos; los seguros (✅) se guardan solos
+  // al momento y los dudosos (⚠️) se enseñan al final para que decidas. Se puede parar cuando quieras.
+  window.cmpBuscar = function (todo) {
     if (C.buscando) return;
-    C.cola = candidatos().slice(0, LOTE); C.props = []; C.hechos = 0; C.fallos = 0; C.parar = false; C.buscando = true;
+    C.todo = !!todo; C.guardados = 0; C.malGuardar = [];
+    C.cola = todo ? candidatos() : candidatos().slice(0, LOTE); C.props = []; C.hechos = 0; C.fallos = 0; C.parar = false; C.buscando = true;
     var total = C.cola.length;
     function pinta() {
       var r = e$('cmpRes'); if (!r) return;
-      r.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (C.buscando ? '⏳ Buscando ' + C.hechos + ' de ' + total + '… <a href="#" onclick="cmpParar();return false">parar</a>' : '✅ Revisados ' + C.hechos + ': ' + C.props.length + ' con datos nuevos.' + (GB_AGOTADO ? ' <br>ℹ️ Google Books no responde hoy (límite diario): he buscado solo en Open Library.' : '') + (C.fallos ? ' ⚠️ ' + C.fallos + ' no se han podido buscar (sin conexión o límite de Google Books): se volverán a intentar.' : '')) + '</div>' + listaProps();
+      var resumenTodo = C.todo ? ' 💾 ' + C.guardados + ' guardados (seguros) · ⚠️ ' + C.props.length + ' para revisar' +
+        (C.malGuardar.length ? ' · <span style="color:#b91c1c">' + C.malGuardar.length + ' sin poder guardar</span>' : '') : '';
+      r.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (C.buscando ? '⏳ Buscando ' + C.hechos + ' de ' + total + '…' + resumenTodo + ' <a href="#" onclick="cmpParar();return false">parar</a>' +
+          (C.todo ? '<br><small>Deja esta pestaña abierta. Puedes pararlo y seguir otro día: no repite lo ya repasado.</small>' : '')
+        : '✅ Revisados ' + C.hechos + (C.todo ? '.' + resumenTodo : ': ' + C.props.length + ' con datos nuevos.') + (GB_AGOTADO ? ' <br>ℹ️ Google Books no responde hoy (límite diario): he buscado solo en Open Library.' : '') + (C.fallos ? ' ⚠️ ' + C.fallos + ' no se han podido buscar (sin conexión o límite de Google Books): se volverán a intentar.' : '')) + '</div>' + listaProps();
     }
     function sig() {
-      if (C.parar || !C.cola.length) { C.buscando = false; pinta(); return; }
+      if (C.parar || !C.cola.length) {
+        C.buscando = false;
+        if (C.todo && C.guardados) { if (typeof derivar === 'function') derivar(); if (typeof pintar === 'function') pintar(); toast('✅ ' + C.guardados + ' libros completados'); }
+        pinta();
+        if (C.malGuardar.length) { var r3 = e$('cmpRes'); if (r3) r3.insertAdjacentHTML('afterbegin', '<div style="color:#b91c1c;font-size:13px;margin-bottom:8px">⚠️ No se han podido guardar:<br>' + C.malGuardar.map(escB).join('<br>') + '</div>'); }
+        return;
+      }
       var l = C.cola.shift();
       buscarUno(l).then(function (pr) {
         C.hechos++;
-        if (pr) C.props.push(pr); else { NO_ENC[l.id] = 1; guardaNoEnc(); }
-        pinta();
-        setTimeout(sig, 350);   // sin agobiar a Open Library
+        if (!pr) { NO_ENC[l.id] = 1; guardaNoEnc(); pinta(); setTimeout(sig, 350); return; }
+        if (!(C.todo && pr.ok)) { C.props.push(pr); pinta(); setTimeout(sig, 350); return; }   // 350 ms: sin agobiar a Open Library
+        // barrido: el seguro se guarda ya
+        guardarUno(pr).then(function (g) { if (g) C.guardados++; NO_ENC[l.id] = 1; guardaNoEnc(); },
+          function (e) { C.malGuardar.push(l.titulo + ': ' + (e && e.message || e)); })
+          .then(function () { pinta(); setTimeout(sig, 350); });
       }, function () { C.hechos++; C.fallos++; pinta(); setTimeout(sig, 1500); });   // fallo de conexión: no se apunta, y se espera un poco más
     }
     pinta(); sig();
@@ -270,6 +287,22 @@
   }
   window.cmpMarcar = function (on) { document.querySelectorAll('#cmpRes input[type=checkbox]').forEach(function (c) { c.checked = on; }); };
 
+  // Guarda lo propuesto para un libro. Justo antes se mira el libro tal como está ahora: si alguien ha rellenado
+  // un dato mientras tanto, no se toca. Devuelve true si ha guardado algo.
+  function guardarUno(pr) {
+    var ahora = LIBROS.find(function (x) { return String(x.id) === String(pr.libro.id); });
+    if (!ahora) return Promise.resolve(false);
+    var datos = { id: pr.libro.id };
+    Object.keys(pr.cambios).forEach(function (k) { if (vacio(ahora[k])) datos[k] = pr.cambios[k]; });
+    if (Object.keys(datos).length === 1) return Promise.resolve(false);
+    if (datos.paginas) datos.paginas = Number(datos.paginas) || '';
+    if (datos.anio) datos.anio = Number(String(datos.anio).slice(0, 4)) || '';
+    return run('saveBook', datos).then(function (fila) {
+      var o = aObj(fila), i = LIBROS.findIndex(function (x) { return String(x.id) === String(o.id); });
+      if (i >= 0) LIBROS[i] = o;
+      return true;
+    });
+  }
   window.cmpGuardar = function () {
     var marcados = [];
     document.querySelectorAll('#cmpRes input[type=checkbox]').forEach(function (c) { if (c.checked) marcados.push(C.props[+c.dataset.i]); });
@@ -280,18 +313,7 @@
     var p = Promise.resolve(), ok = 0, mal = [];
     marcados.forEach(function (pr) {
       p = p.then(function () {
-        // Justo antes de guardar se mira el libro tal como está ahora: si alguien ha rellenado un dato mientras tanto, no se toca
-        var ahora = LIBROS.find(function (x) { return String(x.id) === String(pr.libro.id); });
-        if (!ahora) return;
-        var datos = { id: pr.libro.id };
-        Object.keys(pr.cambios).forEach(function (k) { if (vacio(ahora[k])) datos[k] = pr.cambios[k]; });
-        if (Object.keys(datos).length === 1) return;
-        if (datos.paginas) datos.paginas = Number(datos.paginas) || '';
-        if (datos.anio) datos.anio = Number(String(datos.anio).slice(0, 4)) || '';
-        return run('saveBook', datos).then(function (fila) {
-          var o = aObj(fila), i = LIBROS.findIndex(function (x) { return String(x.id) === String(o.id); });
-          if (i >= 0) LIBROS[i] = o; ok++;
-        });
+        return guardarUno(pr).then(function (g) { if (g) ok++; NO_ENC[pr.libro.id] = 1; guardaNoEnc(); });   // ya repasado: no se vuelve a buscar
       }).catch(function (e) { mal.push(pr.libro.titulo + ': ' + (e && e.message || e)); });
     });
     p.then(function () {
