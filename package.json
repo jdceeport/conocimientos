@@ -1,0 +1,7 @@
+{
+  "name": "conocimientos-web",
+  "private": true,
+  "description": "Construcción de la web de Conocimientos y la Biblioteca (node build.js)",
+  "scripts": { "build": "node build.js ../conocimientos-biblioteca" },
+  "devDependencies": { "acorn": "^8.15.0" }
+}

@@ -119,12 +119,8 @@ function llaveValida_(t) {
   return !!h && !!t && hashLlave_(t) === h;
 }
 /* ¿Eres tú? Por la clave o, si Google lo da, por el correo */
-function esYo_() {
-  if (LLAVE_OK_) return true;
-  try { const a = Session.getActiveUser().getEmail(); return !!a && a === Session.getEffectiveUser().getEmail(); }
-  catch (e) { return false; }
-}
-function soloYo_() { if (!esYo_()) throw new Error('LLAVE: esta parte de la app es privada'); }
+/* esYo_: su versión para la web está en web/servidor_fin.js */
+/* soloYo_: su versión para la web está en web/servidor_fin.js */
 
 /** La página de Conocimientos llama a todo a través de aquí, con tu clave */
 const PERMITIDAS_ = ['getData', 'guardar', 'guardarLote', 'importarTemario', 'borrar', 'guardarApunte', 'borrarApunte', 'importarApuntes', 'usarPrompt',
@@ -170,60 +166,10 @@ function setup() {
    · Todo lo leído se guarda en la caché del script. Se vuelve a leer la hoja solo si ha cambiado algo:
      cualquier guardado desde la app, o un cambio hecho a mano / por Claude en la hoja o en la Biblioteca (fecha de modificación del archivo).
    · Se devuelve como texto JSON (viaja más rápido que un objeto). */
-function getData(fresco) { soloYo_();
-  preparar_();
-  const p = PropertiesService.getScriptProperties();
-  if (fresco) {   /* ↻: volver a leerlo todo de las hojas */
-    ['C_GEN', 'B_GEN'].forEach(k => p.setProperty(k, String(Number(p.getProperty(k) || 0) + 1)));
-    CacheService.getScriptCache().removeAll(['LU_' + ss_().getId(), 'LU_' + BIBLIOTECA_ID]);
-  }
-  const gC = genDe_('C', ss_().getId()), vB = verBib_();
-  const verh = JSON.parse(p.getProperty('C_VERH') || '{}');
-  const nombres = Object.keys(ESQUEMA).filter(n => n !== 'NotasLargas');
-  const kTot = 'D' + gC + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(verh))).slice(0, 12) + '_' + vB;
-  let s = fresco ? null : cacheLeer_(kTot);
-  if (!s) {
-    /* Cada pestaña tiene su trozo de caché: solo se lee de la hoja lo que ha cambiado */
-    const claves = nombres.map(n => 'H' + gC + '_' + n + '_' + (Number(verh[n]) || 0));
-    const kb = 'B' + vB;
-    const en = fresco ? {} : cacheLeerVarios_(claves.concat([kb]));
-    let hojas = null, largas = null;
-    const partes = nombres.map((n, i) => {
-      let t = en[claves[i]];
-      if (t == null) {
-        if (!hojas) { hojas = {}; ss_().getSheets().forEach(sh => hojas[sh.getName()] = sh); }
-        const o = {}; o[n] = leer_(hojas[n]);
-        if (CON_NOTAS.indexOf(n) >= 0 && o[n].some(x => String(x[campoNota_(n)] || '').indexOf(MARCA_NL) === 0)) { if (!largas) largas = leer_(hojas.NotasLargas); expandirNotas_(o, largas); }
-        t = JSON.stringify(o[n]); cacheGuardar_(claves[i], t);
-      }
-      return JSON.stringify(n) + ':' + t;
-    });
-    let b = en[kb];
-    if (b == null) {
-      try { b = JSON.stringify(getBiblioteca_()); cacheGuardar_(kb, b); }
-      catch (e) { b = JSON.stringify({ error: String(e.message || e), libros: [], apuntes: [] }); }
-    }
-    s = '{' + partes.join(',') + ',"Biblio":' + b + '}';
-    cacheGuardar_(kTot, s);
-  }
-  const clave = !!p.getProperty('GEMINI_KEY');
-  dbFlush_();   // 🗄️ preparar_() puede haber creado prompts o temas
-  return s.slice(0, -1) + ',"hoy":"' + hoy_() + '","tieneClave":' + clave + '}';
-}
+/* getData: su versión para la web está en web/servidor_fin.js */
 
 /* Comprueba pestañas, prompts y temas solo cuando hace falta */
-function preparar_() {
-  const p = PropertiesService.getScriptProperties();
-  const firma = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, 'prep1|' + JSON.stringify(ESQUEMA)));
-  if (p.getProperty('PREP') === firma) return;
-  asegurarHojas_();
-  asegurarPromptCurso_();
-  asegurarPromptsEpisodios_();
-  asegurarTemasMusica_();
-  if (typeof cargarTemarioMaster_ === 'function') cargarTemarioMaster_();
-  p.setProperty('PREP', firma);
-  subeVersion_(null);
-}
+/* preparar_: su versión para la web está en web/servidor_fin.js */
 
 /* La caché admite ~100 KB por valor: el texto se guarda en trozos */
 const CACHE_TROZO = 30000;
@@ -497,17 +443,7 @@ function cabecera_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValu
  *  conLockH_(['Hoja'], fn): solo cambia esas pestañas → se renueva solo su trozo de caché (lo demás sigue al instante).
  *  conLockH_('B', fn): escribe en la Biblioteca → se renueva solo la caché de la Biblioteca. */
 function conLock_(fn) { return conLockH_(null, fn); }
-function conLockH_(hojas, fn) {
-  const lock = dbLock_();   // 🗄️ con Supabase: datos frescos al cogerlo y se guardan al soltarlo
-  lock.waitLock(20000);
-  try {
-    const r = fn();
-    if (hojas === 'B') marcaEscrito_('B');
-    else { marcaEscrito_('C'); subeVersion_(hojas); }
-    return r;
-  }
-  finally { lock.releaseLock(); }
-}
+/* conLockH_: su versión para la web está en web/servidor_fin.js */
 
 /* ---------- ⚡ Versiones de los datos (para saber qué hay que volver a leer) ----------
  * C = hoja Conocimientos · B = hoja Biblioteca.
@@ -532,18 +468,8 @@ function genDe_(pref, id) {
   }
   return gen;
 }
-function marcaEscrito_(pref) {
-  const p = PropertiesService.getScriptProperties();
-  p.setProperty(pref + '_ESC', String(Date.now()));
-  if (pref === 'B') p.setProperty('B_VER', Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36));   // único aunque haya dos guardados a la vez
-}
-function subeVersion_(hojas) {
-  const p = PropertiesService.getScriptProperties();
-  if (!hojas) { p.setProperty('C_GEN', String(Number(p.getProperty('C_GEN') || 0) + 1)); return; }
-  const v = JSON.parse(p.getProperty('C_VERH') || '{}');
-  hojas.forEach(n => v[n] = (Number(v[n]) || 0) + 1);
-  p.setProperty('C_VERH', JSON.stringify(v));
-}
+/* marcaEscrito_: su versión para la web está en web/servidor_fin.js */
+/* subeVersion_: su versión para la web está en web/servidor_fin.js */
 function verBib_() { return genDe_('B', BIBLIOTECA_ID) + '_' + (PropertiesService.getScriptProperties().getProperty('B_VER') || '0'); }
 
 function buscarFila_(sh, id) {
@@ -679,16 +605,7 @@ function sembrar_() {
    ✨ IA (Gemini) y lectura de enlaces
    ===================================================================== */
 
-function guardarClaveGemini(clave) { soloYo_();
-  clave = String(clave || '').trim();
-  const props = PropertiesService.getScriptProperties();
-  if (!clave) { props.deleteProperty('GEMINI_KEY'); return 'borrada'; }
-  const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': clave }, muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('Gemini no acepta esa clave (' + r.getResponseCode() + ')');
-  props.setProperty('GEMINI_KEY', clave);
-  props.deleteProperty('GEMINI_MODEL'); props.deleteProperty('GEMINI_MODELS');
-  return modelo_();
-}
+/* guardarClaveGemini: su versión para la web está en web/servidor_fin.js */
 
 /** Elige el modelo Flash estable más reciente (se recuerda 7 días). */
 function modelo_(forzar) {
@@ -778,138 +695,7 @@ function gemini_(parts, json) {
 /* ---------- Leer datos de un enlace ---------- */
 function esYoutube_(u) { return /(youtube\.com|youtu\.be)\//i.test(u); }
 
-function datosEnlace(url, coleccion) { soloYo_();
-  url = String(url || '').trim();
-  if (!/^https?:/i.test(url)) url = 'https://' + url;
-  const d = { url: url, titulo: '', canal: '', fecha: '', duracion: '', descripcion: '', miniatura: '', invitado: '', numero: '', tema: '' };
-  const ua = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36', 'Accept-Language': 'es-ES,es;q=0.9', 'Cookie': 'CONSENT=YES+cb; SOCS=CAI' };
-
-  const diag = [];
-  const pedir = (u, opts) => {
-    try { const r = UrlFetchApp.fetch(u, Object.assign({ muteHttpExceptions: true, followRedirects: true }, opts || {})); const c = r.getResponseCode(); if (c !== 200) diag.push(u.split('?')[0].replace(/^https?:..(www\.)?/, '') + ' → ' + c); return c === 200 ? r.getContentText() : ''; }
-    catch (e) { diag.push(u.split('?')[0].replace(/^https?:..(www\.)?/, '') + ' → ' + String(e.message || e).slice(0, 120)); return ''; }
-  };
-
-  if (esYoutube_(url)) {
-    /* 1) API oficial de YouTube (servicio avanzado "YouTube Data API v3") */
-    const vid = idYoutube_(url);
-    if (typeof YouTube === 'undefined') diag.push('API de YouTube no activada en Apps Script (Servicios → YouTube Data API v3)');
-    else {
-      try {
-        if (vid) {
-          const it = (YouTube.Videos.list('snippet,contentDetails', { id: vid }).items || [])[0];
-          if (it) {
-            const s = it.snippet || {};
-            d.titulo = s.title || ''; d.canal = s.channelTitle || ''; d.fecha = String(s.publishedAt || '').slice(0, 10);
-            d.descripcion = s.description || ''; d.duracion = it.contentDetails ? iso8601_(it.contentDetails.duration) : '';
-            const th = s.thumbnails || {}; d.miniatura = ((th.maxres || th.high || th.medium || th.default) || {}).url || '';
-          } else diag.push('YouTube API: vídeo no encontrado (¿privado o borrado?)');
-        } else {
-          const hm = url.match(/youtube\.com\/(@[^\/?#]+)/i), cm = url.match(/\/channel\/(UC[\w-]+)/i);
-          const q = hm ? { forHandle: decodeURIComponent(hm[1]) } : cm ? { id: cm[1] } : null;
-          if (q) {
-            const ch = (YouTube.Channels.list('snippet', q).items || [])[0];
-            if (ch) { d.titulo = ch.snippet.title; d.canal = ch.snippet.title; d.descripcion = ch.snippet.description || ''; const th = ch.snippet.thumbnails || {}; d.miniatura = ((th.high || th.medium || th.default) || {}).url || ''; }
-          }
-        }
-      } catch (e) { diag.push('YouTube API: ' + String(e.message || e).slice(0, 160)); }
-    }
-    /* 2) oEmbed (y su espejo noembed) */
-    if (!d.titulo) {
-      let t = pedir('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(url));
-      if (!t) t = pedir('https://noembed.com/embed?url=' + encodeURIComponent(url));
-      try { if (t) { const o = JSON.parse(t); if (!o.error) { d.titulo = o.title || ''; d.canal = o.author_name || ''; d.miniatura = o.thumbnail_url || ''; } } } catch (e) { }
-    }
-  }
-  if (/open\.spotify\.com\//i.test(url)) {
-    const t = pedir('https://open.spotify.com/oembed?url=' + encodeURIComponent(url));
-    try { if (t) { const o = JSON.parse(t); d.titulo = o.title || ''; d.miniatura = o.thumbnail_url || ''; } } catch (e) { }
-  }
-  let html = '';
-  if (!esYoutube_(url) || !d.fecha || !d.duracion) html = pedir(url, { headers: ua });
-  if (html) {
-    const meta = n => { const m = html.match(new RegExp('<meta[^>]+(?:property|name|itemprop)=["\']' + n + '["\'][^>]*content=["\']([^"\']*)["\']', 'i')) || html.match(new RegExp('<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' + n + '["\']', 'i')); return m ? decodificar_(m[1]) : ''; };
-    if (esYoutube_(url)) {
-      const ls = html.match(/"lengthSeconds":"(\d+)"/); if (ls && !d.duracion) d.duracion = duracionTexto_(Number(ls[1]));
-      const fp = html.match(/"(?:publishDate|uploadDate)":"(\d{4}-\d{2}-\d{2})/) || [null, meta('datePublished').slice(0, 10)];
-      d.fecha = d.fecha || fp[1] || '';
-      const sd = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
-      if (sd && !d.descripcion) { try { d.descripcion = JSON.parse('"' + sd[1] + '"'); } catch (e) { } }
-      if (!d.titulo) d.titulo = meta('og:title') || meta('title');
-      if (!d.canal) { const c = html.match(/"ownerChannelName":"((?:[^"\\]|\\.)*)"/); if (c) d.canal = JSON.parse('"' + c[1] + '"'); }
-    } else {
-      /* Podcasts y otras webs: JSON-LD + etiquetas og */
-      const lds = html.match(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi) || [];
-      lds.forEach(b => {
-        try {
-          let j = JSON.parse(b.replace(/<script[^>]*>|<\/script>/gi, ''));
-          const lista = [].concat(j['@graph'] || j);
-          lista.forEach(x => {
-            if (!x || typeof x !== 'object') return;
-            const tipo = String(x['@type'] || '');
-            if (!/Episode|VideoObject|AudioObject|CreativeWork|Article|PodcastEpisode/i.test(tipo) && !x.datePublished) return;
-            d.titulo = d.titulo || x.name || x.headline || '';
-            d.fecha = d.fecha || String(x.datePublished || x.uploadDate || '').slice(0, 10);
-            if (!d.duracion && (x.duration || x.timeRequired)) d.duracion = iso8601_(x.duration || x.timeRequired);
-            d.descripcion = d.descripcion || x.description || '';
-            const serie = x.partOfSeries || x.isPartOf || x.author || x.publisher;
-            if (!d.canal && serie) d.canal = [].concat(serie)[0].name || '';
-            if (!d.numero && x.episodeNumber) d.numero = x.episodeNumber;
-            if (!d.miniatura && x.image) d.miniatura = typeof x.image === 'string' ? x.image : ([].concat(x.image)[0].url || '');
-          });
-        } catch (e) { }
-      });
-      d.titulo = d.titulo || meta('og:title') || meta('twitter:title');
-      d.descripcion = d.descripcion || meta('og:description') || meta('description');
-      d.miniatura = d.miniatura || meta('og:image');
-      d.fecha = d.fecha || (meta('music:release_date') || meta('article:published_time') || meta('og:release_date')).slice(0, 10);
-      if (!d.duracion) { const s = Number(meta('music:duration') || 0); if (s) d.duracion = duracionTexto_(s); }
-      if (!d.canal) d.canal = meta('og:site_name');
-    }
-  }
-  /* 3) Plan B: Gemini busca el vídeo/episodio en Google */
-  const tieneClave = !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
-  if (!d.titulo && tieneClave) {
-    try {
-      const t = geminiBusqueda_('Busca en Google esta página y dame sus datos: ' + url + '\nDevuelve SOLO un JSON {"titulo":"","canal":"","fecha":"AAAA-MM-DD","duracion":"","descripcion":"resumen de 2 líneas","invitado":"","numero":""}. Si no encuentras un dato, déjalo vacío. No inventes.');
-      const j = JSON.parse(t.replace(/^[\s\S]*?\{/, '{').replace(/\}[^}]*$/, '}'));
-      ['titulo', 'canal', 'fecha', 'duracion', 'descripcion', 'invitado', 'numero'].forEach(k => { if (!d[k] && j[k]) d[k] = j[k]; });
-      if (d.titulo) diag.push('Datos obtenidos con Gemini (búsqueda en Google): revísalos');
-    } catch (e) { diag.push('Gemini: ' + String(e.message || e).slice(0, 160)); }
-  }
-  d.diag = diag;
-  d.titulo = decodificar_(d.titulo); d.descripcion = String(d.descripcion || '').slice(0, 4000);
-
-  /* 🎵 Música: la IA separa canción / artista / álbum, el año y propone el género */
-  if (coleccion === 'musica') {
-    if (tieneClave && d.titulo) {
-      try {
-        const generos = leer_(hoja_('Temas')).filter(t => t.ambito === 'musica').map(t => t.nombre);
-        const r = gemini_([{ text: 'Identifica este contenido musical.\nEnlace: ' + url + '\nTítulo: ' + d.titulo + '\nCanal / autor: ' + d.canal + '\nFecha: ' + d.fecha + '\nDescripción: ' + String(d.descripcion).slice(0, 1500) +
-          '\n\nGéneros disponibles: ' + generos.join(', ') +
-          '\nDevuelve SOLO JSON {"tipo":"","titulo":"","artista":"","album":"","anio":"","genero":""}.' +
-          '\n"tipo": uno de Canción, Artista, Álbum, Vídeo, Playlist, Concierto (un videoclip o actuación en YouTube es "Vídeo"; un concierto entero, "Concierto").' +
-          '\n"titulo": solo el nombre de la canción, disco, playlist o concierto, sin el artista ni coletillas como (Official Video), (Lyrics), Remastered…; si es un artista, su nombre.' +
-          '\n"artista": intérprete principal (sin "- Topic" ni "VEVO"). "album": disco si lo sabes de verdad. "anio": año de publicación original (4 cifras) si lo sabes.' +
-          '\n"genero": uno de los disponibles si encaja; si no, propón uno corto en español. Si no estás seguro de un dato, déjalo vacío. No inventes.' }], true);
-        d.musica = r || {};
-      } catch (e) { d.avisoIA = String(e.message || e); }
-    }
-    d.titulo = decodificar_(d.titulo);
-    return d;
-  }
-
-  /* La IA propone tema (e invitado en podcasts) */
-  if (tieneClave && d.titulo) {
-    try {
-      const temas = leer_(hoja_('Temas')).filter(t => t.ambito === 'general').map(t => t.nombre);
-      const r = gemini_([{ text: 'Clasifica este ' + (coleccion === 'podcasts' ? 'episodio de podcast' : 'vídeo') + '.\nTítulo: ' + d.titulo + '\nCanal: ' + d.canal + '\nDescripción: ' + d.descripcion.slice(0, 1500) +
-        '\n\nTemas disponibles: ' + temas.join(', ') + '\nDevuelve SOLO JSON {"tema": "...", "invitado": "..."}. "tema": uno de los disponibles si encaja; si ninguno encaja, propón uno nuevo corto en español. "invitado": nombre del invitado o entrevistado si lo hay, si no "".' }], true);
-      d.tema = r.tema || ''; if (!d.invitado) d.invitado = r.invitado || '';
-    } catch (e) { d.avisoIA = String(e.message || e); }
-  }
-  return d;
-}
+/* datosEnlace: su versión para la web está en web/servidor_fin.js */
 
 function idYoutube_(u) {
   const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
@@ -939,18 +725,7 @@ function iso8601_(p) {
 }
 
 /* ---------- Resumen completo con Gemini (mismo prompt e importador que a mano) ---------- */
-function resumirConIA(episodioId, prompt, transcripcion) { soloYo_();
-  const e = leer_(hoja_('Episodios')).find(x => String(x.id) === String(episodioId));
-  if (!e) throw new Error('No encuentro el episodio');
-  const video = e.coleccion === 'youtube' && esYoutube_(e.url);
-  let texto = prompt;
-  if (transcripcion) texto += '\n\nFUENTE: usa esta TRANSCRIPCIÓN.\n\nTRANSCRIPCIÓN:\n' + String(transcripcion).slice(0, 400000);
-  else if (video) texto += '\n\nFUENTE: mira el vídeo completo que te adjunto (imagen y audio).';
-  else texto += '\n\nFUENTE: solo tienes esta descripción del episodio; dilo en la ficha rápida y no inventes.\n' + String(e.descripcion || '').slice(0, 4000);
-  const parts = (video && !transcripcion) ? [{ file_data: { file_uri: e.url } }, { text: texto }] : [{ text: texto }];
-  const salida = gemini_(parts, false);
-  return { texto: salida, modelo: PropertiesService.getScriptProperties().getProperty('GEMINI_ULTIMO') || modelo_() };
-}
+/* resumirConIA: su versión para la web está en web/servidor_fin.js */
 
 /** Ejecútalo desde el editor para probar la clave: muestra el modelo elegido. */
 function probarGemini() { Logger.log('Modelo: ' + modelo_(true)); Logger.log(gemini_([{ text: 'Di "hola Juan Diego" y nada más.' }], false)); }
@@ -972,29 +747,9 @@ function guardarImagen_(blob) {
   return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1200';
 }
 /** Sube una imagen (base64) a tu Drive y devuelve su enlace */
-function subirImagen(nombre, mime, base64) { soloYo_();
-  return guardarImagen_(Utilities.newBlob(Utilities.base64Decode(base64), mime || 'image/jpeg', nombre || ('imagen-' + Date.now() + '.jpg')));
-}
+/* subirImagen: su versión para la web está en web/servidor_fin.js */
 /** Trae una imagen desde un enlace: imagen directa, miniatura de YouTube o la foto principal (og:image) de una página */
-function imagenDeUrl(u) { soloYo_();
-  u = String(u || '').trim(); if (!/^https?:/i.test(u)) u = 'https://' + u;
-  if (/googleusercontent\.com\/d\//.test(u)) return u;
-  const d = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/);
-  if (d) return 'https://lh3.googleusercontent.com/d/' + d[1] + '=w1200';
-  const yt = idYoutube_(u); if (yt && esYoutube_(u)) u = 'https://img.youtube.com/vi/' + yt + '/hqdefault.jpg';
-  const op = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131 Safari/537.36' } };
-  let r = UrlFetchApp.fetch(u, op), ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
-  if (!/image/i.test(ct)) {
-    const html = r.getContentText();
-    const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ||
-              html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
-    if (!m) throw new Error('No he encontrado ninguna imagen en esa página');
-    r = UrlFetchApp.fetch(decodificar_(m[1]), op);
-    ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
-    if (!/image/i.test(ct)) throw new Error('No he podido descargar la imagen de esa página');
-  }
-  return guardarImagen_(r.getBlob().setName('web-' + Date.now() + '.' + ((ct.split('/')[1] || 'jpg').split(';')[0])));
-}
+/* imagenDeUrl: su versión para la web está en web/servidor_fin.js */
 /** Cambia la portada de un libro en la Biblioteca */
 function portadaLibro(id, u) { soloYo_();
   return conLockH_('B', () => {
@@ -1025,17 +780,7 @@ function carpetaAdjuntos_() {
 }
 
 /* Sube un archivo (base64) y lo apunta en Adjuntos. Devuelve la lista de adjuntos al día */
-function subirAdjunto(coleccion, padreId, nombre, mime, base64, titulo) { soloYo_();
-  if (!padreId) throw new Error('Guarda antes el elemento');
-  const bytes = Utilities.base64Decode(base64);
-  if (bytes.length > MAX_MB * 1024 * 1024) throw new Error('El archivo pasa de ' + MAX_MB + ' MB');
-  const pref = titulo ? String(titulo).slice(0, 40).replace(/[\\/:*?"<>|]/g, ' ').trim() + ' – ' : '';
-  const archivo = carpetaAdjuntos_().createFile(Utilities.newBlob(bytes, mime || 'application/octet-stream', pref + nombre));
-  return conLockH_(['Adjuntos'], () => {
-    anadir_('Adjuntos', [{ coleccion: coleccion, padre_id: padreId, tipo: 'archivo', nombre: nombre, url: archivo.getUrl(), file_id: archivo.getId(), mime: mime || '', tamano: bytes.length, fecha: ahoraStr_() }]);
-    return leer_(hoja_('Adjuntos'));
-  });
-}
+/* subirAdjunto: su versión para la web está en web/servidor_fin.js */
 
 function anadirEnlace(coleccion, padreId, url, nombre) { soloYo_();
   url = String(url || '').trim();
@@ -1175,13 +920,7 @@ let DB_ON_ = null;
 const DB_PROP_ = 'USAR_SUPABASE';
 
 /* ¿Está activado Supabase? (se mira una vez por ejecución) */
-function dbActivo_() {
-  if (DB_ON_ === null) {
-    try { DB_ON_ = String(PropertiesService.getScriptProperties().getProperty(DB_PROP_) || '').trim().toLowerCase() === 'si'; }
-    catch (e) { DB_ON_ = false; }
-  }
-  return DB_ON_;
-}
+/* dbActivo_: su versión para la web está en web/servidor_fin.js */
 
 /* ---------- conexión ---------- */
 function dbConf_() {
@@ -1295,84 +1034,13 @@ function dbMeter_(nombre, filasBase) {
   DB_[nombre] = st;
 }
 /* Trae de Supabase las pestañas que falten (todas a la vez, en paralelo) */
-function dbCarga_(nombres) {
-  const faltan = nombres.filter(n => !DB_[n] && DB_DEF_[n]);
-  if (!faltan.length) return;
-  const locales = faltan.filter(n => !DB_DEF_[n].tabla);
-  locales.forEach(n => { DB_[n] = { cab: dbCab_(n), rows: [], ids: [], orig: {}, local: true }; });
-  let pend = faltan.filter(n => DB_DEF_[n].tabla).map(n => ({ n: n, desde: 0, filas: [] }));
-  while (pend.length) {
-    const rs = UrlFetchApp.fetchAll(pend.map(p => dbPeticionesCarga_(p.n, p.desde)));
-    const sigue = [];
-    rs.forEach((r, i) => {
-      const p = pend[i];
-      dbComprueba_(r, 'leer ' + p.n);
-      const L = JSON.parse(r.getContentText() || '[]');
-      p.filas = p.filas.concat(L);
-      if (L.length === 1000) { p.desde += 1000; sigue.push(p); } else dbMeter_(p.n, p.filas);
-    });
-    pend = sigue;
-  }
-}
-function dbStore_(nombre) {
-  if (!DB_[nombre] && DB_DEF_[nombre]) dbCarga_(DB_DEF_[nombre].grupo === 'B' ? dbGrupo_('B') : [nombre]);   // la Biblioteca se carga entera (son 5 tablas)
-  if (!DB_[nombre]) throw new Error('No conozco la pestaña «' + nombre + '»');
-  return DB_[nombre];
-}
+/* dbCarga_: su versión para la web está en web/servidor_fin.js */
+/* dbStore_: su versión para la web está en web/servidor_fin.js */
 /* Olvida lo cargado (la siguiente lectura vuelve a traerlo fresco de Supabase). Antes guarda lo pendiente. */
-function dbRecargar_() { if (!dbActivo_()) return; dbFlush_(); DB_ = {}; }
+/* dbRecargar_: su versión para la web está en web/servidor_fin.js */
 
 /* ---------- guardar: solo lo que ha cambiado ---------- */
-function dbFlush_() {
-  if (!dbActivo_()) return;
-  Object.keys(DB_).forEach(nombre => {
-    const st = DB_[nombre], def = DB_DEF_[nombre];
-    if (!st || st.local || !def.tabla) return;
-    const ahora = {}, upserts = [], inserts = [], insertIdx = [];
-    const vistos = {};
-    st.rows.forEach((fila, i) => {
-      const o = dbFilaABase_(nombre, st.cab, fila);
-      if (!o) return;
-      if (def.pk) {
-        const k = o[def.pk];
-        if (vistos[k]) return;            // clave repetida: vale la primera (como hace la app)
-        vistos[k] = 1;
-        const ser = JSON.stringify(o);
-        ahora[k] = ser;
-        if (st.orig[k] !== ser) upserts.push(o);
-      } else {
-        const id = st.ids[i];
-        if (id !== null && id !== undefined && id !== '') {
-          const k = String(id);
-          if (vistos[k]) { inserts.push(o); insertIdx.push(i); return; }
-          vistos[k] = 1;
-          const ser = JSON.stringify(o);
-          ahora[k] = ser;
-          if (st.orig[k] !== ser) upserts.push(Object.assign({ id: id }, o));
-        } else { inserts.push(o); insertIdx.push(i); }
-      }
-    });
-    const borrar = Object.keys(st.orig).filter(k => ahora[k] === undefined);
-    const pk = def.pk || 'id';
-    for (let i = 0; i < upserts.length; i += 500) {
-      const p = dbPet_('POST', def.tabla + '?on_conflict=' + pk, upserts.slice(i, i + 500), { Prefer: 'resolution=merge-duplicates,return=minimal' });
-      dbComprueba_(UrlFetchApp.fetch(p.url, p), 'guardar ' + nombre);
-    }
-    if (inserts.length) {
-      const p = dbPet_('POST', def.tabla, inserts, { Prefer: 'return=representation' });
-      const r = dbComprueba_(UrlFetchApp.fetch(p.url, p), 'añadir ' + nombre);
-      const vuelta = JSON.parse(r.getContentText() || '[]');
-      vuelta.forEach((row, j) => { const i = insertIdx[j]; st.ids[i] = row.id; const o = dbFilaABase_(nombre, st.cab, st.rows[i]); if (o) ahora[String(row.id)] = JSON.stringify(o); });
-    }
-    for (let i = 0; i < borrar.length; i += 50) {
-      const trozo = borrar.slice(i, i + 50);
-      const lista = def.pk ? trozo.map(v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(',') : trozo.join(',');
-      const p = dbPet_('DELETE', def.tabla + '?' + pk + '=in.' + encodeURIComponent('(' + lista + ')'), undefined, { Prefer: 'return=minimal' });
-      dbComprueba_(UrlFetchApp.fetch(p.url, p), 'borrar ' + nombre);
-    }
-    st.orig = ahora;
-  });
-}
+/* dbFlush_: su versión para la web está en web/servidor_fin.js */
 
 /* Lo que se escribe en una celda, como lo guardaría la hoja: un ' delante significa «texto tal cual» y no se guarda */
 function dbEscrito_(v) {
@@ -1463,24 +1131,11 @@ function dbLibro_(g) {
 function bibSS_() { return dbActivo_() ? dbLibro_('B') : SpreadsheetApp.openById(BIBLIOTECA_ID); }
 
 /* Bloqueo que, con Supabase, trae los datos frescos al cogerlo y guarda los cambios al soltarlo */
-function dbLock_() {
-  const l = LockService.getScriptLock();
-  if (!dbActivo_()) return l;
-  return {
-    waitLock: ms => { l.waitLock(ms); dbRecargar_(); },
-    tryLock: ms => { const ok = l.tryLock(ms); if (ok) dbRecargar_(); return ok; },
-    hasLock: () => l.hasLock(),
-    releaseLock: () => { try { dbFlush_(); } finally { l.releaseLock(); } }
-  };
-}
+/* dbLock_: su versión para la web está en web/servidor_fin.js */
 
 /* «Fecha de última modificación» de Conocimientos (C) o de la Biblioteca (B) en Supabase:
  * la apunta la propia base de datos cada vez que algo cambia, lo cambie la app, Cooking o Claude. */
-function dbSello_(g) {
-  const p = dbPet_('GET', 'kb_sello?select=ms&libro=eq.' + g);
-  const L = JSON.parse(dbComprueba_(UrlFetchApp.fetch(p.url, p), 'sello').getContentText() || '[]');
-  return L.length ? Number(L[0].ms) || 0 : 0;
-}
+/* dbSello_: su versión para la web está en web/servidor_fin.js */
 /* Con Supabase no hay límite de 50.000 caracteres por celda: las notas no se trocean */
 function notaMax_() { return dbActivo_() ? Infinity : NOTA_MAX; }
 
@@ -1916,7 +1571,7 @@ return { getAll, saveLectura, deleteLectura, savePrompt, saveApunte, saveApuntes
 /* ---------- Lo que llama la página de la Biblioteca ----------
  * ⚡ getAll va con caché (se renueva al guardar desde la app o si la hoja cambia por fuera) y viaja como texto.
  * Cada escritura marca la Biblioteca como cambiada (marcaEscrito_ está en Code.gs). */
-function bib_getAll() { const k = 'BA' + verBib_(); let s = cacheLeer_(k); if (!s) { s = JSON.stringify(BIB.getAll()); cacheGuardar_(k, s); } return s; }
+/* bib_getAll: su versión para la web está en web/servidor_fin.js */
 function bib_saveLectura(le) { const r = BIB.saveLectura(le); dbFlush_(); marcaEscrito_('B'); return r; }
 function bib_deleteLectura(id) { const r = BIB.deleteLectura(id); dbFlush_(); marcaEscrito_('B'); return r; }
 function bib_savePrompt(p) { const r = BIB.savePrompt(p); dbFlush_(); marcaEscrito_('B'); return r; }
@@ -1927,10 +1582,10 @@ function bib_setConfig(clave, valor) { const r = BIB.setConfig(clave, valor); db
 function bib_saveBook(libro) { const r = BIB.saveBook(libro); dbFlush_(); marcaEscrito_('B'); return r; }
 function bib_unificarLibros(principal, otros) { const r = BIB.unificarLibros(principal, otros); dbFlush_(); marcaEscrito_('B'); return r; }
 function bib_deleteBook(id) { const r = BIB.deleteBook(id); dbFlush_(); marcaEscrito_('B'); return r; }
-function bib_buscarLibros(q) { return BIB.buscarLibros(q); }
-function bib_buscarGoogleBooks(q) { return BIB.buscarGoogleBooks(q); }
-function bib_subirImagen(nombre, mime, base64) { return BIB.subirImagen(nombre, mime, base64); }
-function bib_imagenDeUrl(url) { return BIB.imagenDeUrl(url); }
+/* bib_buscarLibros: su versión para la web está en web/servidor_fin.js */
+/* bib_buscarGoogleBooks: su versión para la web está en web/servidor_fin.js */
+/* bib_subirImagen: su versión para la web está en web/servidor_fin.js */
+/* bib_imagenDeUrl: su versión para la web está en web/servidor_fin.js */
 
 /* ===================== Cambios para la web (sustituyen a las funciones de arriba) ===================== */
 

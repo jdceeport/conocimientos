@@ -1,7 +1,8 @@
 // Construye la página de Conocimientos (nivel 2) y la de la Biblioteca a partir del código de Apps Script
 // (repo conocimientos-biblioteca). Uso:  node build.js <carpeta del repo conocimientos-biblioteca>
-// Es la versión en Node de build.py (que hace lo mismo con Python).
+// La primera vez: npm install (trae «acorn», que sirve para leer el JavaScript y ordenar servidor.js).
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+let acorn; try { acorn = require('acorn'); } catch (e) { console.error('Falta «acorn»: ejecuta  npm install  en esta carpeta'); process.exit(1); }
 const B = __dirname;
 const SRC = path.resolve(process.argv[2] || path.join(B, '..', 'conocimientos-biblioteca'));
 const leer = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
@@ -19,7 +20,38 @@ const bd = leer(path.join(SRC, 'BaseDatos.gs')) + '\n' + leer(path.join(SRC, 'Bi
 const ini = leer(path.join(B, 'web/servidor_ini.js'));
 const fin = leer(path.join(B, 'web/servidor_fin.js'));
 const arr = leer(path.join(B, 'web/arranque.js'));
-const servidor = ini + '\n' + code + '\n' + bd + '\n' + fin;
+
+/* servidor.js = el código de Apps Script + lo propio de la web. Algunas funciones de Apps Script tienen en
+   web/servidor_fin.js su versión para la web, que es la que vale. Aquí se quitan las versiones de Apps Script
+   que quedan tapadas, para que en servidor.js cada función esté una sola vez. Si aparece una función repetida
+   que NO sea «la web sustituye a Apps Script», la construcción se para: sería un error. */
+function ordenarServidor(partes) {
+  const texto = partes.map(p => p.t).join('\n');
+  let ini = 0; const lim = partes.map(p => { const a = ini; ini += p.t.length + 1; return { n: p.n, a: a, b: ini }; });
+  const parteDe = pos => lim.find(l => pos >= l.a && pos < l.b).n;
+  const ast = acorn.parse(texto, { ecmaVersion: 'latest', sourceType: 'script' });
+  const iife = ast.body.find(s => s.type === 'VariableDeclaration' && s.declarations[0].id.name === 'SERVIDOR');
+  if (!iife) fallo('No encuentro «var SERVIDOR = (function () {…})()»');
+  let f = iife.declarations[0].init; if (f.type === 'CallExpression') f = f.callee;
+  const decl = {};
+  f.body.body.forEach(s => { if (s.type === 'FunctionDeclaration') (decl[s.id.name] = decl[s.id.name] || []).push({ ini: s.start, fin: s.end, parte: parteDe(s.start) }); });
+  const quitar = [], sustituidas = [];
+  Object.keys(decl).forEach(n => {
+    const L = decl[n]; if (L.length < 2) return;
+    const ultima = L[L.length - 1];
+    if (ultima.parte !== 'web' || L.slice(0, -1).some(x => x.parte === 'web'))
+      fallo('Función repetida que no es una versión web: ' + n + ' (' + L.map(x => x.parte).join(', ') + ')');
+    L.slice(0, -1).forEach(x => quitar.push(Object.assign({ nombre: n }, x)));
+    sustituidas.push(n);
+  });
+  quitar.sort((a, b) => b.ini - a.ini);
+  let out = texto;
+  quitar.forEach(x => { out = out.slice(0, x.ini) + '/* ' + x.nombre + ': su versión para la web está en web/servidor_fin.js */' + out.slice(x.fin); });
+  acorn.parse(out, { ecmaVersion: 'latest', sourceType: 'script' });   // sigue siendo JavaScript válido
+  console.log('servidor.js: ' + sustituidas.length + ' funciones de Apps Script sustituidas por su versión web');
+  return out;
+}
+const servidor = ordenarServidor([{ n: 'ini', t: ini }, { n: 'Code.gs', t: code }, { n: 'BaseDatos/Biblioteca', t: bd }, { n: 'web', t: fin }]);
 
 // La «versión» de la página: cambia solo si cambia algo de lo que se publica
 const BUILD = String(parseInt(md5(src + servidor + arr + leer(path.join(SRC, 'BibIndex.html'))
