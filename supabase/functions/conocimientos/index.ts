@@ -85,7 +85,65 @@ const decodificar = (s: string) => String(s || "").replace(/&amp;/g, "&").replac
   .replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCharCode(parseInt(n, 16)));
 const duracionTexto = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min " + String(x).padStart(2, "0") + " s"; };
 const iso8601 = (p: string) => { const m = String(p).match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); if (!m) return String(p); return duracionTexto((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0)); };
-const UA = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9", "Cookie": "CONSENT=YES+cb; SOCS=CAI" };
+/* ---------------- 🛡️ Descargas seguras ----------------
+   Solo direcciones públicas http(s): nada de localhost, redes privadas ni los servicios internos de la nube.
+   Cada redirección se vuelve a comprobar, hay límite de tiempo y se deja de leer al pasar del tamaño máximo. */
+function ipPrivada(ip: string): boolean {
+  ip = ip.replace(/^\[|\]$/g, "").toLowerCase();
+  const m = ip.match(/^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (m) {
+    const [a, b] = [+m[1], +m[2]];
+    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224;
+  }
+  if (ip.includes(":")) return ip === "::" || ip === "::1" || /^::ffff:/.test(ip) || /^64:ff9b:/.test(ip) || /^f[cd]/.test(ip) || /^fe[89ab]/.test(ip);
+  return false;
+}
+async function comprobarUrl(u: string): Promise<URL> {
+  let url: URL;
+  try { url = new URL(u); } catch { throw new Error("La dirección no es válida"); }
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Solo se admiten direcciones http o https");
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (!host || host === "localhost" || /\.(localhost|local|internal|lan|home|intranet)$/.test(host) || host === "metadata.google.internal" || ipPrivada(host))
+    throw new Error("Esa dirección no es pública");
+  if (!/^[\d.]+$/.test(host) && !host.includes(":")) {
+    try {   // también lo que hay detrás del nombre
+      const ips = ([] as string[]).concat(await Deno.resolveDns(host, "A").catch(() => []), await Deno.resolveDns(host, "AAAA").catch(() => []));
+      if (ips.some(ipPrivada)) throw new Error("Esa dirección no es pública");
+    } catch (e) { if (/no es pública/.test(String((e as Error).message))) throw e; }
+  }
+  return url;
+}
+async function pedirSeguro(u: string, headers: Record<string, string> = {}, segundos = 15): Promise<Response> {
+  let actual = u;
+  for (let i = 0; i < 6; i++) {
+    const url = await comprobarUrl(actual);
+    const r = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(segundos * 1000) });
+    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { await r.body?.cancel(); actual = new URL(r.headers.get("location")!, url).toString(); continue; }
+    return r;
+  }
+  throw new Error("Demasiadas redirecciones");
+}
+async function leerHasta(r: Response, max: number): Promise<Uint8Array> {
+  const largo = Number(r.headers.get("content-length") || 0);
+  if (largo > max) { await r.body?.cancel(); throw new Error("Demasiado grande"); }
+  if (!r.body) return new Uint8Array();
+  const lector = r.body.getReader(), trozos: Uint8Array[] = []; let n = 0;
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    n += value.length;
+    if (n > max) { await lector.cancel(); throw new Error("Demasiado grande"); }
+    trozos.push(value);
+  }
+  const out = new Uint8Array(n); let p = 0; for (const t of trozos) { out.set(t, p); p += t.length; }
+  return out;
+}
+const textoHasta = async (r: Response, max: number) => new TextDecoder().decode(await leerHasta(r, max));
+const MAX_HTML = 3 * 1024 * 1024, MAX_IMG = 15 * 1024 * 1024;
+const TIPOS_IMG: Record<string, string> = { "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+
+const UA = { "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9", "Cookie": "CONSENT=YES+cb; SOCS=CAI" };
 
 async function datosEnlace(url: string, coleccion: string, temas: string[], generos: string[], tieneClave: boolean) {
   url = String(url || "").trim();
@@ -94,9 +152,9 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
   const diag: string[] = [];
   const pedir = async (u: string, headers?: Record<string, string>) => {
     try {
-      const r = await fetch(u, { headers, redirect: "follow" });
-      if (r.status !== 200) { diag.push(u.split("?")[0].replace(/^https?:..(www\.)?/, "") + " → " + r.status); return ""; }
-      return await r.text();
+      const r = await pedirSeguro(u, headers || {});
+      if (r.status !== 200) { await r.body?.cancel(); diag.push(u.split("?")[0].replace(/^https?:..(www\.)?/, "") + " → " + r.status); return ""; }
+      return await textoHasta(r, MAX_HTML);
     } catch (e) { diag.push(u.split("?")[0].replace(/^https?:..(www\.)?/, "") + " → " + String((e as Error).message || e).slice(0, 120)); return ""; }
   };
   if (esYoutube(url)) {
@@ -186,23 +244,27 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
 async function imagenDeUrl(u: string, bib = false): Promise<string> {
   u = String(u || "").trim(); if (!/^https?:/i.test(u)) u = "https://" + u;
   const yt = idYoutube(u); if (yt && esYoutube(u)) u = "https://img.youtube.com/vi/" + yt + "/hqdefault.jpg";
-  let r = await fetch(u, { headers: { "User-Agent": UA["User-Agent"] }, redirect: "follow" });
-  let ct = r.headers.get("content-type") || "";
-  if (!/image/i.test(ct)) {
-    const html = await r.text();
+  const cab = { "User-Agent": UA["User-Agent"] };
+  const tipo = (r: Response) => (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  let r = await pedirSeguro(u, cab);
+  if (r.status !== 200) { await r.body?.cancel(); throw new Error("No he podido abrir esa dirección (" + r.status + ")"); }
+  let ct = tipo(r);
+  if (!/^image\//.test(ct)) {
+    const html = await textoHasta(r, MAX_HTML).catch(() => "");
     const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ||
       html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
     if (!m) throw new Error("No he encontrado ninguna imagen en esa página");
-    r = await fetch(new URL(decodificar(m[1]), u).toString(), { headers: { "User-Agent": UA["User-Agent"] }, redirect: "follow" });
-    ct = r.headers.get("content-type") || "";
-    if (!/image/i.test(ct)) throw new Error("No he podido descargar la imagen de esa página");
+    r = await pedirSeguro(new URL(decodificar(m[1]), u).toString(), cab);
+    ct = tipo(r);
+    if (r.status !== 200 || !/^image\//.test(ct)) { await r.body?.cancel(); throw new Error("No he podido descargar la imagen de esa página"); }
   }
-  const bytes = new Uint8Array(await r.arrayBuffer());
-  if (bytes.length > 15 * 1024 * 1024) throw new Error("La imagen es demasiado grande");
-  const ext = ((ct.split("/")[1] || "jpg").split(";")[0] || "jpg").replace("jpeg", "jpg");
+  // Solo fotos normales: un SVG puede llevar código dentro y se serviría desde nuestro cajón público
+  const ext = TIPOS_IMG[ct];
+  if (!ext) { await r.body?.cancel(); throw new Error("Ese tipo de imagen no se admite (" + ct + "): usa JPG, PNG, WebP, GIF o AVIF"); }
+  const bytes = await leerHasta(r, MAX_IMG).catch(() => { throw new Error("La imagen es demasiado grande (máximo 15 MB)"); });
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const ruta = (bib ? "bib/" : "web/") + Date.now().toString(36) + "-" + crypto.randomUUID().slice(0, 8) + "." + ext;
-  const up = await sb.storage.from("conocimientos-img").upload(ruta, bytes, { contentType: ct.split(";")[0], upsert: false });
+  const up = await sb.storage.from("conocimientos-img").upload(ruta, bytes, { contentType: ct === "image/jpg" ? "image/jpeg" : ct, upsert: false });
   if (up.error) throw new Error("No se ha podido guardar la imagen: " + up.error.message);
   return sb.storage.from("conocimientos-img").getPublicUrl(ruta).data.publicUrl;
 }

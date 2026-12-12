@@ -1818,10 +1818,29 @@ function deleteBook(id) {
     const ids = h.getRange(2, 1, h.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
     const i = ids.indexOf(String(id));
     if (i >= 0) h.deleteRow(i + 2);
+    // con el libro se van sus lecturas y sus apuntes; los apuntes de otros libros que lo recomendaban se quedan, sin el enlace
+    borrarFilasDe_(hojaLe_(), "libro_id", id);
+    borrarFilasDe_(hojaAp_(), "libro_id", id);
+    const ha = hojaAp_();
+    if (ha.getLastRow() > 1) {
+      const cab = ha.getRange(1, 1, 1, ha.getLastColumn()).getValues()[0], k = cab.indexOf("libro_rec_id");
+      if (k >= 0) {
+        const r = ha.getRange(2, k + 1, ha.getLastRow() - 1, 1), v = r.getValues(); let cambio = false;
+        v.forEach(x => { if (String(x[0]) === String(id)) { x[0] = ""; cambio = true; } });
+        if (cambio) r.setValues(v);
+      }
+    }
     return i >= 0;
   } finally {
     lock.releaseLock();
   }
+}
+function borrarFilasDe_(h, col, id) {
+  if (h.getLastRow() < 2) return;
+  const cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0], k = cab.indexOf(col); if (k < 0) return;
+  const v = h.getRange(2, k + 1, h.getLastRow() - 1, 1).getValues();
+  const filas = []; v.forEach((x, i) => { if (String(x[0]) === String(id)) filas.push(i + 2); });
+  filas.sort((a, b) => b - a).forEach(f => h.deleteRow(f));
 }
 
 /** Busca libros para "Añadir": primero Open Library (Google Books bloquea a Apps Script sin clave) */

@@ -40,7 +40,7 @@
     var isbn = String(l.isbn || '').replace(/[^0-9Xx]/g, '');
     var q = isbn.length >= 10 ? 'isbn=' + isbn : 'title=' + encodeURIComponent(l.titulo) + (vacio(l.autor) ? '' : '&author=' + encodeURIComponent(String(l.autor).split(/[,;/]/)[0]));
     return fetch('https://openlibrary.org/search.json?' + q + '&fields=title,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,language&limit=5')
-      .then(function (r) { return r.ok ? r.json() : { docs: [] }; }, function () { return { docs: [] }; })
+      .then(function (r) { if (r.status === 404) return { docs: [] }; if (!r.ok) throw new Error("Open Library " + r.status); return r.json(); })
       .then(function (j) {
         return (j.docs || []).map(function (d) {
           var lang = d.language || [];
@@ -55,7 +55,7 @@
     var isbn = String(l.isbn || '').replace(/[^0-9Xx]/g, '');
     var q = isbn.length >= 10 ? 'isbn:' + isbn : 'intitle:' + l.titulo + (vacio(l.autor) ? '' : ' inauthor:' + String(l.autor).split(/[,;/]/)[0]);
     return fetch('https://www.googleapis.com/books/v1/volumes?maxResults=5&q=' + encodeURIComponent(q))
-      .then(function (r) { return r.ok ? r.json() : { items: [] }; }, function () { return { items: [] }; })
+      .then(function (r) { if (r.status === 404) return { items: [] }; if (!r.ok) throw new Error("Google Books " + r.status); return r.json(); })
       .then(function (j) {
         return (j.items || []).map(function (it) {
           var v = it.volumeInfo || {}, ids = v.industryIdentifiers || [];
@@ -78,11 +78,15 @@
   }
   function buscarUno(l) {
     var quiere = C.campo ? [C.campo] : falta(l);
-    return buscarOL(l).then(function (ol) {
+    // Si una de las dos fuentes falla (sin conexión, límite de Google…) se usa la otra; si fallan las dos, el libro NO se
+    // apunta como «no encontrado»: se vuelve a intentar la próxima vez.
+    var fallos = 0;
+    return buscarOL(l).then(null, function () { fallos++; return []; }).then(function (ol) {
       var t = mejor(l, ol);
       var huecos = t ? quiere.filter(function (k) { return vacio(t.b[k]); }) : quiere;
       if (t && t.p >= 0.75 && !huecos.length) return t;
-      return buscarGB(l).then(function (gb) {
+      return buscarGB(l).then(null, function () { fallos++; return []; }).then(function (gb) {
+        if (fallos === 2) throw new Error("sin conexión");
         var g = mejor(l, gb);
         if (!t) return g;
         if (!g) return t;
@@ -92,10 +96,10 @@
         return base;
       });
     }).then(function (t) {
-      if (!t) return null;
       var cambios = {};
-      quiere.forEach(function (k) { if (!vacio(t.b[k])) cambios[k] = t.b[k]; });
-      if (!Object.keys(cambios).length) return null;
+      if (t) quiere.forEach(function (k) { if (!vacio(t.b[k])) cambios[k] = t.b[k]; });
+      // sin nada nuevo: si alguna fuente ha fallado, no es «no encontrado» (se reintentará); si no, sí
+      if (!Object.keys(cambios).length) { if (fallos) throw new Error('búsqueda incompleta'); return null; }
       // ✅ solo si el título casa de verdad; si el libro no tiene autor, el título tiene que ser prácticamente igual
       var tit = parecido(l.titulo, t.b.titulo), igual = sinArt(l.titulo) === sinArt(t.b.titulo);
       var ok = tit >= 0.8 && autorCuadra(l, t.b.autor) && (!vacio(l.autor) ? true : (igual && sinArt(l.titulo).length >= 8));
@@ -136,11 +140,11 @@
 
   window.cmpBuscar = function () {
     if (C.buscando) return;
-    C.cola = candidatos().slice(0, LOTE); C.props = []; C.hechos = 0; C.parar = false; C.buscando = true;
+    C.cola = candidatos().slice(0, LOTE); C.props = []; C.hechos = 0; C.fallos = 0; C.parar = false; C.buscando = true;
     var total = C.cola.length;
     function pinta() {
       var r = e$('cmpRes'); if (!r) return;
-      r.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (C.buscando ? '⏳ Buscando ' + C.hechos + ' de ' + total + '… <a href="#" onclick="cmpParar();return false">parar</a>' : '✅ Revisados ' + C.hechos + ': ' + C.props.length + ' con datos nuevos.') + '</div>' + listaProps();
+      r.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (C.buscando ? '⏳ Buscando ' + C.hechos + ' de ' + total + '… <a href="#" onclick="cmpParar();return false">parar</a>' : '✅ Revisados ' + C.hechos + ': ' + C.props.length + ' con datos nuevos.' + (C.fallos ? ' ⚠️ ' + C.fallos + ' no se han podido buscar (sin conexión o límite de Google Books): se volverán a intentar.' : '')) + '</div>' + listaProps();
     }
     function sig() {
       if (C.parar || !C.cola.length) { C.buscando = false; pinta(); return; }
@@ -150,7 +154,7 @@
         if (pr) C.props.push(pr); else { NO_ENC[l.id] = 1; guardaNoEnc(); }
         pinta();
         setTimeout(sig, 350);   // sin agobiar a Open Library
-      }, function () { C.hechos++; pinta(); setTimeout(sig, 350); });
+      }, function () { C.hechos++; C.fallos++; pinta(); setTimeout(sig, 1500); });   // fallo de conexión: no se apunta, y se espera un poco más
     }
     pinta(); sig();
   };
@@ -183,19 +187,29 @@
     noMarcados.forEach(function (p) { NO_ENC[p.libro.id] = 1; }); guardaNoEnc();   // los que descartas no te los vuelvo a proponer
     if (!marcados.length) { toast('No has marcado ninguno'); abrirCompletar(); return; }
     var r = e$('cmpRes'); if (r) r.innerHTML = '<div class="muted">💾 Guardando ' + marcados.length + '…</div>';
-    var p = Promise.resolve(), ok = 0;
+    var p = Promise.resolve(), ok = 0, mal = [];
     marcados.forEach(function (pr) {
       p = p.then(function () {
-        var datos = Object.assign({ id: pr.libro.id }, pr.cambios);
+        // Justo antes de guardar se mira el libro tal como está ahora: si alguien ha rellenado un dato mientras tanto, no se toca
+        var ahora = LIBROS.find(function (x) { return String(x.id) === String(pr.libro.id); });
+        if (!ahora) return;
+        var datos = { id: pr.libro.id };
+        Object.keys(pr.cambios).forEach(function (k) { if (vacio(ahora[k])) datos[k] = pr.cambios[k]; });
+        if (Object.keys(datos).length === 1) return;
         if (datos.paginas) datos.paginas = Number(datos.paginas) || '';
         if (datos.anio) datos.anio = Number(String(datos.anio).slice(0, 4)) || '';
         return run('saveBook', datos).then(function (fila) {
           var o = aObj(fila), i = LIBROS.findIndex(function (x) { return String(x.id) === String(o.id); });
           if (i >= 0) LIBROS[i] = o; ok++;
         });
-      }).catch(function () {});
+      }).catch(function (e) { mal.push(pr.libro.titulo + ': ' + (e && e.message || e)); });
     });
-    p.then(function () { if (typeof derivar === 'function') derivar(); if (typeof pintar === 'function') pintar(); toast('✅ ' + ok + ' libros completados'); abrirCompletar(); });
+    p.then(function () {
+      if (typeof derivar === 'function') derivar(); if (typeof pintar === 'function') pintar();
+      toast('✅ ' + ok + ' libros completados' + (mal.length ? ' · ⚠️ ' + mal.length + ' sin guardar' : ''));
+      abrirCompletar();
+      if (mal.length) { var r2 = e$('cmpRes'); if (r2) r2.innerHTML = '<div style="color:#b91c1c;font-size:13px">⚠️ No se han podido guardar:<br>' + mal.map(escB).join('<br>') + '</div>'; }
+    });
   };
   function escB(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
