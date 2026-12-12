@@ -1991,7 +1991,10 @@ function aplicarCambio_(tabla, ev) {
     st.rows.splice(id, 1); st.ids.splice(id, 1); delete st.orig[kd]; return true;
   }
   var row = ev.new || {};
-  var fila = st.cab.map(function (col) { return dbACelda_(row[col], def.tipos[col] || 'text'); });
+  // ⚠️ Supabase no manda las columnas largas que no han cambiado (p. ej. notas de más de ~2 KB):
+  // si una columna no viene en el aviso, se conserva la que ya teníamos (si no, la nota se quedaría vacía)
+  var i0 = busca(String(row[pk] == null ? '' : row[pk]).trim()), prev = i0 >= 0 ? st.rows[i0] : null;
+  var fila = st.cab.map(function (col, n) { return (prev && !(col in row)) ? prev[n] : dbACelda_(row[col], def.tipos[col] || 'text'); });
   var o = dbFilaABase_(nombre, st.cab, fila); if (!o) return false;
   var k = String(o[pk]), ser = JSON.stringify(o);
   if (st.orig[k] === ser) return false;
