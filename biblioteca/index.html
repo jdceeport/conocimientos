@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:3701795677*/(function(){try{var B="3701795677";fetch("../version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:837562948*/(function(){try{var B="837562948";fetch("../version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
@@ -181,7 +181,7 @@ header .sync{color:var(--soft)}
 <div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>
 <header><h1 onclick="ir('inicio')">📚 Mi Biblioteca</h1>
 <div class="tnav"><button data-v="inicio" class="on" onclick="ir('inicio')">🏠 Inicio</button><button data-v="libros" onclick="ir('libros',RESET)">📖 Libros</button><button data-v="autores" onclick="ir('autores')">✍️ Autores</button><button data-v="apuntes" onclick="ir('apuntes')">💡 Apuntes</button><button data-v="stats" onclick="ir('stats')">📊 Estadísticas</button></div>
-<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=3701795677'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
+<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=837562948'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
 <main id="main"><div class="loading">Cargando tu biblioteca…</div></main>
 <button class="fab" onclick="abrirNuevo()" title="Añadir libro">+</button>
 <nav>
@@ -375,7 +375,7 @@ function buscaIni(){
   const aps=APUNTES.filter(a=>casa(apTexto(a))).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>]+/g,' ').replace(/\s+/g,' ').trim();const i=Math.max(0,norm(t).indexOf(pal[0]||'')-60);return (i?'…':'')+t.slice(i,i+n)+(t.length>i+n?'…':'')};
   let h='';
-  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=3701795677&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
+  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=837562948&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
   h+=`<h2>📖 Libros <span class="muted">${libs.length}${libs.length>30?' · enseño 30':''}</span></h2>`+(libs.length?libs.slice(0,30).map(tarjeta).join(''):'<div class="muted" style="margin:0 4px 8px">Ningún libro con eso.</div>');
   h+=`<h2>💡 En tus apuntes <span class="muted">${aps.length}${aps.length>30?' · enseño 30':''}</span></h2>`+(aps.length?aps.slice(0,30).map(a=>{const l=porId(a.libro_id)||{};
     return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b></div>${esc(corto(apTexto(a),200))}</div></div>`}).join(''):'<div class="muted" style="margin:0 4px 8px">Nada en tus apuntes.</div>');
@@ -1153,7 +1153,7 @@ aplicarTam();
 window.ARRANCA_BIB=()=>cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(window.LIBRO_INI,'apuntes')}:null);
 arrancarWeb();
 </script>
-<script src="../completar_bib.js?v=234b27aa"></script>
+<script src="../completar_bib.js?v=f983f728"></script>
 <script>
 </script>
 

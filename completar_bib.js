@@ -12,12 +12,16 @@
   var sinArt = function (s) { return nt(s).replace(/^(el|la|los|las|un|una|the|a)\s+/, ''); };
   var NO_ENC = {};
   try { NO_ENC = JSON.parse(localStorage.getItem('bib_cmp_no2') || '{}'); } catch (e) {}
+  // Dudosos del barrido: se guardan en este navegador para revisarlos cuando quieras, aunque cierres la ventana
+  var DUDAS = {};
+  try { DUDAS = JSON.parse(localStorage.getItem('bib_cmp_dudas') || '{}'); } catch (e) {}
+  function guardaDudas() { try { localStorage.setItem('bib_cmp_dudas', JSON.stringify(DUDAS)); } catch (e) {} }
   function guardaNoEnc() { try { localStorage.setItem('bib_cmp_no2', JSON.stringify(NO_ENC)); } catch (e) {} }
 
   function falta(l) { return CAMPOS.filter(function (c) { return vacio(l[c[0]]); }).map(function (c) { return c[0]; }); }
   function candidatos() {
     return LIBROS.filter(function (l) {
-      if (NO_ENC[l.id] || !pareceLibro(l)) return false;   // apuntes, capturas, archivos con código: no se buscan
+      if (NO_ENC[l.id] || DUDAS[l.id] || !pareceLibro(l)) return false;   // apuntes, capturas, archivos con código: no se buscan
       var f = falta(l);
       return C.campo ? f.indexOf(C.campo) >= 0 : f.length > 0;
     });
@@ -223,6 +227,7 @@
       '<button class="btn" onclick="cmpBuscar()" ' + (n ? '' : 'disabled') + '>▶ Buscar ' + Math.min(LOTE, n) + ' libros</button>' +
       '<button class="btn" style="background:#059669" onclick="cmpBuscar(true)" ' + (n ? '' : 'disabled') + ' title="Repasa todos y guarda solo los seguros (✅). Los dudosos te los enseño al final.">🚀 Repasar los ' + n + ' y guardar los seguros</button></div>' +
       '<div class="muted" style="margin-top:6px">' + n + ' libros por revisar' + (nno ? ' · ' + nno + ' que no encontré otras veces (no los repito; <a href="#" onclick="cmpOlvidar();return false">volver a intentarlo</a>)' : '') + '</div>' +
+      (Object.keys(DUDAS).length ? '<div style="margin-top:10px"><button class="btn sec" onclick="cmpRevisar()">⚠️ Revisar los ' + Object.keys(DUDAS).length + ' dudosos que tengo apartados</button></div>' : '') +
       '<div id="cmpRes" style="margin-top:12px"></div>');
   };
   window.cerrarCompletar = cerrarCmp;
@@ -242,7 +247,9 @@
         (C.malGuardar.length ? ' · <span style="color:#b91c1c">' + C.malGuardar.length + ' sin poder guardar</span>' : '') : '';
       r.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (C.buscando ? '⏳ Buscando ' + C.hechos + ' de ' + total + '…' + resumenTodo + ' <a href="#" onclick="cmpParar();return false">parar</a>' +
           (C.todo ? '<br><small>Deja esta pestaña abierta. Puedes pararlo y seguir otro día: no repite lo ya repasado.</small>' : '')
-        : '✅ Revisados ' + C.hechos + (C.todo ? '.' + resumenTodo : ': ' + C.props.length + ' con datos nuevos.') + (GB_AGOTADO ? ' <br>ℹ️ Google Books no responde hoy (límite diario): he buscado solo en Open Library.' : '') + (C.fallos ? ' ⚠️ ' + C.fallos + ' no se han podido buscar (sin conexión o límite de Google Books): se volverán a intentar.' : '')) + '</div>' + listaProps();
+        : '✅ Revisados ' + C.hechos + (C.todo ? '.' + resumenTodo : ': ' + C.props.length + ' con datos nuevos.') + (GB_AGOTADO ? ' <br>ℹ️ Google Books no responde hoy (límite diario): he buscado solo en Open Library.' : '') + (C.fallos ? ' ⚠️ ' + C.fallos + ' no se han podido buscar (sin conexión o límite de Google Books): se volverán a intentar.' : '')) + '</div>' +
+        (!C.todo ? listaProps() : C.buscando || !Object.keys(DUDAS).length ? '' :
+          '<button class="btn sec" onclick="cmpRevisar()">⚠️ Revisar ahora los ' + Object.keys(DUDAS).length + ' dudosos</button> <span class="muted">o más tarde: quedan apartados</span>');
     }
     function sig() {
       if (C.parar || !C.cola.length) {
@@ -256,7 +263,8 @@
       buscarUno(l).then(function (pr) {
         C.hechos++;
         if (!pr) { NO_ENC[l.id] = 1; guardaNoEnc(); pinta(); setTimeout(sig, 350); return; }
-        if (!(C.todo && pr.ok)) { C.props.push(pr); pinta(); setTimeout(sig, 350); return; }   // 350 ms: sin agobiar a Open Library
+        if (C.todo && !pr.ok) { DUDAS[l.id] = { b: pr.b, cambios: pr.cambios }; guardaDudas(); C.props.push(pr); pinta(); setTimeout(sig, 350); return; }
+        if (!C.todo) { C.props.push(pr); pinta(); setTimeout(sig, 350); return; }   // 350 ms: sin agobiar a Open Library
         // barrido: el seguro se guarda ya
         guardarUno(pr).then(function (g) { if (g) C.guardados++; NO_ENC[l.id] = 1; guardaNoEnc(); },
           function (e) { C.malGuardar.push(l.titulo + ': ' + (e && e.message || e)); })
@@ -266,6 +274,18 @@
     pinta(); sig();
   };
   window.cmpParar = function () { C.parar = true; };
+  window.cmpRevisar = function () {
+    if (C.buscando) return;
+    C.todo = false;
+    C.props = Object.keys(DUDAS).map(function (id) {
+      var l = LIBROS.find(function (x) { return String(x.id) === String(id); });
+      if (!l) { delete DUDAS[id]; return null; }
+      return { libro: l, b: DUDAS[id].b, cambios: DUDAS[id].cambios, ok: false };
+    }).filter(Boolean);
+    guardaDudas();
+    var r = e$('cmpRes'); if (!r) return;
+    r.innerHTML = '<div class="muted" style="margin-bottom:8px">⚠️ ' + C.props.length + ' dudosos. Marca los que sean el mismo libro y pulsa «Guardar marcados»; los demás se descartan.</div>' + listaProps();
+  };
 
   function listaProps() {
     if (!C.props.length) return '';
@@ -307,13 +327,13 @@
     var marcados = [];
     document.querySelectorAll('#cmpRes input[type=checkbox]').forEach(function (c) { if (c.checked) marcados.push(C.props[+c.dataset.i]); });
     var noMarcados = C.props.filter(function (p) { return marcados.indexOf(p) < 0; });
-    noMarcados.forEach(function (p) { NO_ENC[p.libro.id] = 1; }); guardaNoEnc();   // los que descartas no te los vuelvo a proponer
+    noMarcados.forEach(function (p) { NO_ENC[p.libro.id] = 1; delete DUDAS[p.libro.id]; }); guardaNoEnc(); guardaDudas();   // los que descartas no te los vuelvo a proponer
     if (!marcados.length) { toast('No has marcado ninguno'); abrirCompletar(); return; }
     var r = e$('cmpRes'); if (r) r.innerHTML = '<div class="muted">💾 Guardando ' + marcados.length + '…</div>';
     var p = Promise.resolve(), ok = 0, mal = [];
     marcados.forEach(function (pr) {
       p = p.then(function () {
-        return guardarUno(pr).then(function (g) { if (g) ok++; NO_ENC[pr.libro.id] = 1; guardaNoEnc(); });   // ya repasado: no se vuelve a buscar
+        return guardarUno(pr).then(function (g) { if (g) ok++; NO_ENC[pr.libro.id] = 1; guardaNoEnc(); delete DUDAS[pr.libro.id]; guardaDudas(); });   // ya repasado: no se vuelve a buscar
       }).catch(function (e) { mal.push(pr.libro.titulo + ': ' + (e && e.message || e)); });
     });
     p.then(function () {
