@@ -1942,7 +1942,7 @@ function dbFlush_() {
   Object.keys(DB_).forEach(function (nombre) {
     var st = DB_[nombre], def = DB_DEF_[nombre];
     if (!st || st.local || !def.tabla) return;
-    var pk = def.pk, ahora = {}, upserts = [], vistos = {};
+    var pk = def.pk, ahora = {}, upserts = [], nuevas = [], vistos = {};
     st.rows.forEach(function (fila) {
       var o = dbFilaABase_(nombre, st.cab, fila);
       if (!o) return;
@@ -1951,9 +1951,11 @@ function dbFlush_() {
       vistos[k] = 1;
       var ser = JSON.stringify(o);
       ahora[k] = ser;
-      if (st.orig[k] !== ser) upserts.push(o);
+      if (st.orig[k] === undefined) nuevas.push(o);          // fila nueva: se INSERTA (si su número ya existe, Supabase lo rechaza)
+      else if (st.orig[k] !== ser) upserts.push(o);
     });
     var borrar = Object.keys(st.orig).filter(function (k) { return ahora[k] === undefined; });
+    if (nuevas.length) SALIDA_.push({ tabla: def.tabla, tipo: 'insertar', pk: pk, filas: nuevas });
     if (upserts.length) SALIDA_.push({ tabla: def.tabla, tipo: 'upsert', pk: pk, filas: upserts });
     if (borrar.length) SALIDA_.push({ tabla: def.tabla, tipo: 'borrar', pk: pk, claves: borrar, texto: !def.tipos[pk] });
     st.orig = ahora;
@@ -2105,22 +2107,33 @@ function token_() {
     return s.access_token;
   });
 }
-function rest_(metodo, ruta, cuerpo, extra) {
-  return token_().then(function (tk) {
-    var h = Object.assign({ apikey: CONF.key, Authorization: 'Bearer ' + tk }, extra || {});
-    var o = { method: metodo, headers: h };
-    if (cuerpo !== undefined) { h['Content-Type'] = 'application/json'; o.body = JSON.stringify(cuerpo); }
-    return fetch(CONF.url + '/rest/v1/' + ruta, o);
-  }).then(function (r) {
-    if (r.status >= 300) return r.text().then(function (t) { throw new Error('Base de datos ' + r.status + ': ' + t.slice(0, 300)); });
-    return r.status === 204 ? '' : r.text();
-  });
+/* reintentar: si falla la red o Supabase está un momento caído, se vuelve a probar (solo en lo que se puede repetir sin riesgo) */
+function rest_(metodo, ruta, cuerpo, extra, reintentar) {
+  var esperas = reintentar ? [1000, 3000, 8000] : [];
+  function intento(n) {
+    return token_().then(function (tk) {
+      var h = Object.assign({ apikey: CONF.key, Authorization: 'Bearer ' + tk }, extra || {});
+      var o = { method: metodo, headers: h };
+      if (cuerpo !== undefined) { h['Content-Type'] = 'application/json'; o.body = JSON.stringify(cuerpo); }
+      return fetch(CONF.url + '/rest/v1/' + ruta, o).then(null, function (e) { return { status: 0, text: function () { return Promise.resolve(String(e && e.message || e)); } }; });
+    }).then(function (r) {
+      if (r.status >= 300 || r.status === 0) return r.text().then(function (t) {
+        if (n < esperas.length && [0, 408, 429, 500, 502, 503, 504].indexOf(r.status) >= 0)
+          return new Promise(function (ok) { setTimeout(ok, esperas[n]); }).then(function () { return intento(n + 1); });
+        var e = new Error(r.status ? 'Base de datos ' + r.status + ': ' + t.slice(0, 300) : 'Sin conexión (' + t + ')');
+        e.estado = r.status;
+        throw e;
+      });
+      return r.status === 204 ? '' : r.text();
+    });
+  }
+  return intento(0);
 }
 function bajarTabla_(nombre) {
   var def = DB_DEF_[nombre], kc = 'kb_filas_' + def.tabla, prev = 0;
   try { prev = Number(localStorage.getItem(kc)) || 0; } catch (e) {}
   function trozo(desde) {
-    return rest_('GET', def.tabla + '?select=*&order=pos.asc', undefined, { 'Range-Unit': 'items', Range: desde + '-' + (desde + 999) }).then(function (t) { return JSON.parse(t || '[]'); });
+    return rest_('GET', def.tabla + '?select=*&order=pos.asc,' + def.pk + '.asc', undefined, { 'Range-Unit': 'items', Range: desde + '-' + (desde + 999) }, true).then(function (t) { return JSON.parse(t || '[]'); });
   }
   function resto(desde, acum) { return trozo(desde).then(function (L) { acum = acum.concat(L); return L.length === 1000 ? resto(desde + 1000, acum) : acum; }); }
   var n = Math.max(1, Math.ceil((prev + 1) / 1000)), ps = [];
@@ -2147,19 +2160,25 @@ function enviar_() {
   var lista = SALIDA_; SALIDA_ = [];
   var p = Promise.resolve();
   lista.forEach(function (x) {
-    if (x.tipo === 'upsert') {
+    if (x.tipo === 'insertar') {
+      // Sin «merge»: si otra persona acaba de crear algo con el mismo número, Supabase responde 409 y no se pisa nada
+      for (var k = 0; k < x.filas.length; k += 500) (function (trozo) {
+        p = p.then(function () { return rest_('POST', x.tabla, trozo, { Prefer: 'return=minimal' }); });
+      })(x.filas.slice(k, k + 500));
+    } else if (x.tipo === 'upsert') {
       for (var i = 0; i < x.filas.length; i += 500) (function (trozo) {
-        p = p.then(function () { return rest_('POST', x.tabla + '?on_conflict=' + x.pk, trozo, { Prefer: 'resolution=merge-duplicates,return=minimal' }); });
+        p = p.then(function () { return rest_('POST', x.tabla + '?on_conflict=' + x.pk, trozo, { Prefer: 'resolution=merge-duplicates,return=minimal' }, true); });
       })(x.filas.slice(i, i + 500));
     } else {
       for (var j = 0; j < x.claves.length; j += 50) (function (trozo) {
         var l = x.texto ? trozo.map(function (v) { return '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }).join(',') : trozo.join(',');
-        p = p.then(function () { return rest_('DELETE', x.tabla + '?' + x.pk + '=in.' + encodeURIComponent('(' + l + ')'), undefined, { Prefer: 'return=minimal' }); });
+        p = p.then(function () { return rest_('DELETE', x.tabla + '?' + x.pk + '=in.' + encodeURIComponent('(' + l + ')'), undefined, { Prefer: 'return=minimal' }, true); });
       })(x.claves.slice(j, j + 50));
     }
   });
   return p;
 }
+function choque_(e) { return e && (e.estado === 409 || /23505|duplicate key/i.test(e.message || '')); }
 
 /* ---------- 📚 Biblioteca ---------- */
 function bib_getAll() { return JSON.stringify(BIB.getAll()); }
@@ -2210,6 +2229,37 @@ API_.probarGemini = function () { return funcion_({ accion: 'probar' }).then(fun
 var COLA_ = Promise.resolve();
 function enFila_(f) { var p = COLA_.then(f); COLA_ = p.catch(function () {}); return p; }
 
+/* Lo que solo consulta fuera (Gemini, otras webs, Open Library) o sube una imagen suelta no toca la base de datos:
+   va por su cuenta, sin hacer esperar a los guardados (un resumen de vídeo puede tardar minutos). */
+var SIN_COLA_ = { datosEnlace: 1, resumirConIA: 1, imagenDeUrl: 1, subirImagen: 1, probarGemini: 1,
+  bib_buscarLibros: 1, bib_buscarGoogleBooks: 1, bib_imagenDeUrl: 1, bib_subirImagen: 1 };
+function sinCola_(fn, args) {
+  return cargar_(false).then(function () { return API_[fn].apply(null, args); }).then(null, function (e) {
+    if (e && /^FALTA:/.test(e.message)) return enFila_(function () { return ejecutar_(fn, args, false); });   // los datos se estaban recargando
+    throw e;
+  });
+}
+
+/* ⚠️ Si algo no se guarda, se avisa siempre (aunque la pantalla que lo pidió no lo enseñe) */
+function avisoError_(msg) {
+  try {
+    var d = document.getElementById('avisoGuardar');
+    if (!d) {
+      d = document.createElement('div'); d.id = 'avisoGuardar';
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;max-width:560px;margin:0 auto;background:#b91c1c;color:#fff;border-radius:12px;padding:12px 40px 12px 14px;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+      document.body.appendChild(d);
+    }
+    d.textContent = '⚠️ ' + msg + ' He vuelto a leer los datos: revisa el último cambio y repítelo si falta.';
+    var x = document.createElement('button'); x.textContent = '✕'; x.title = 'Cerrar';
+    x.style.cssText = 'position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer';
+    x.onclick = function () { d.remove(); }; d.appendChild(x);
+  } catch (e) {}
+}
+
+/* Mientras quede algo por guardar, cerrar la pestaña pide confirmación */
+var PENDIENTES_ = 0;
+window.addEventListener('beforeunload', function (ev) { if (PENDIENTES_ > 0) { ev.preventDefault(); ev.returnValue = ''; } });
+
 function ejecutar_(fn, args, reintento) {
   var f = API_[fn];
   if (fn === 'getData' && args && args[0]) VIEJO_ = true;        // ↻ releer todo de Supabase
@@ -2218,19 +2268,35 @@ function ejecutar_(fn, args, reintento) {
   return antes.then(function () { return cargar_(false); }).then(function () {
     var r, error = null;
     TRABAJOS_ = [];
-    try { r = f.apply(null, args); } catch (e) { error = e; }
+    // Cada intento trabaja con una copia de lo que manda la página (como en Apps Script): así, si hay que repetir,
+    // no arrastra el número que se le puso en el intento anterior.
+    var copia = args;
+    try { copia = typeof structuredClone === 'function' ? structuredClone(args) : JSON.parse(JSON.stringify(args)); } catch (e) {}
+    try { r = f.apply(null, copia); } catch (e) { error = e; }
     if (error && /^FALTA:/.test(error.message) && !reintento) { SALIDA_ = []; TRABAJOS_ = []; VIEJO_ = true; return ejecutar_(fn, args, true); }
     var asincrono = r && typeof r.then === 'function';
     return (asincrono ? r : Promise.resolve(r)).then(function (x) { r = x; }, function (e) { error = error || e; }).then(function () {
-      try { dbFlush_(); } catch (e) {}
+      if (error) {
+        // La operación ha fallado: no se guarda nada a medias y la copia en memoria vuelve a ser la de Supabase
+        SALIDA_ = []; TRABAJOS_ = []; VIEJO_ = true;
+        throw error;
+      }
+      try { dbFlush_(); } catch (e) {
+        SALIDA_ = []; TRABAJOS_ = []; VIEJO_ = true;
+        avisoError_('No se ha podido preparar el guardado (' + (e && e.message || e) + ').');
+        throw e;
+      }
       var borrarArch = TRABAJOS_; TRABAJOS_ = [];
       return enviar_().then(function () {
         if (borrarArch.length) SB.storage.from(BUCKET_ADJ_).remove(borrarArch).then(function () {}, function () {});
-        if (error) throw error;
         return r;
       }, function (e) {
-        VIEJO_ = true;
-        throw new Error('No se ha podido guardar: ' + (e && e.message ? e.message : e));
+        VIEJO_ = true; SALIDA_ = [];
+        // Otra persona ha creado algo con el mismo número a la vez: se vuelve a leer todo y se repite con un número nuevo
+        if (choque_(e) && !reintento) return ejecutar_(fn, args, true);
+        var msg = 'No se ha podido guardar: ' + (e && e.message ? e.message : e);
+        avisoError_(msg);
+        throw new Error(msg);
       });
     });
   });
@@ -2276,7 +2342,15 @@ function escuchar_() {
 
 return {
   iniciar: function (conf, sb, alCambiar) { Object.assign(CONF, conf); SB = sb; AL_CAMBIAR_ = alCambiar; VIEJO_ = true; escuchar_(); },
-  llamar: function (fn, args) { return enFila_(function () { return ejecutar_(fn, args || [], false); }); },
+  llamar: function (fn, args) {
+    args = args || [];
+    if (SIN_COLA_[fn] && API_[fn]) return sinCola_(fn, args);
+    var lee = fn === 'getData' || fn === 'bib_getAll';
+    if (!lee) PENDIENTES_++;
+    var p = enFila_(function () { return ejecutar_(fn, args, false); });
+    if (!lee) p.then(function () { PENDIENTES_--; }, function () { PENDIENTES_--; });
+    return p;
+  },
   estado: function () { return funcion_({ accion: 'estado' }).then(function (r) { CONF.tieneClave = !!(r.resultado && r.resultado.tieneClave); return CONF.tieneClave; }, function () { return CONF.tieneClave; }); },
   viejo: function () { VIEJO_ = true; },
   _prueba: { aplicarCambio: aplicarCambio_, DB: function () { return DB_; }, getData: function () { return getData(); } }

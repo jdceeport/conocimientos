@@ -204,7 +204,7 @@
   if (typeof vLibrosOrig === 'function') {
     window.vLibros = function () {
       vLibrosOrig.apply(this, arguments);
-      var m = e$('main'); if (!m || e$('bCmp')) return;
+      var m = e$('main'); if (!m || e$('bCmp') || !window.ES_YO) return;   // completar datos: solo Juan Diego
       var b = document.createElement('button'); b.id = 'bCmp'; b.className = 'volver'; b.style.marginLeft = '6px';
       b.textContent = '🔍 Completar datos'; b.onclick = abrirCompletar;
       var v = m.querySelector('.volver'); if (v) v.after(b); else m.prepend(b);

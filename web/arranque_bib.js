@@ -38,7 +38,11 @@ function arrancarWeb() {
       var nombre = x && !x.error ? x.data : null;
       if (!nombre) { pantallaSinAcceso(s.user && s.user.email); return; }
       window.ES_YO = window.ES_TODO = (nombre === 'Juan Diego');
-      try { if (!localStorage.getItem('bib_yo')) { localStorage.setItem('bib_yo', nombre); YO = nombre; } } catch (e) {}
+      // Siempre entras con tu nombre (aunque en este navegador haya entrado antes otra persona).
+      // La familia no puede apuntar como otro (la base de datos tampoco se lo permite); Juan Diego sí puede cambiarlo.
+      if (!window.ES_YO) window.YO_FIJO = nombre;
+      YO = nombre;
+      try { localStorage.setItem('bib_yo', nombre); } catch (e) {}
       try { var li = localStorage.getItem('bib_libro_ini'); if (li) { localStorage.removeItem('bib_libro_ini'); if (!window.LIBRO_INI) window.LIBRO_INI = li; } } catch (e) {}
       if (window.ES_TODO) { var a = $b('aCon'); if (a) a.style.display = ''; }
       $b('entrada').style.display = 'none';

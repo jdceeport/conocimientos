@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:1797017279*/(function(){try{var B="1797017279";fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("kb_rec")!==m[1]){sessionStorage.setItem("kb_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:4072934307*/(function(){try{var B="4072934307";fetch("../version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
@@ -164,9 +164,9 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line
 .entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer}
 .entrada .sec{background:none;border:1px solid #e5e7eb;border-radius:10px;padding:8px 14px;cursor:pointer}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../servidor.js?v=c7f6f53e"></script>
-<script src="../arranque_bib.js?v=c7f6f53e"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="../servidor.js?v=f7f230a7"></script>
+<script src="../arranque_bib.js?v=f7f230a7"></script>
 <style>
 /* cabecera clara */
 header{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
@@ -181,7 +181,7 @@ header .sync{color:var(--soft)}
 <div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>
 <header><h1 onclick="ir('inicio')">📚 Mi Biblioteca</h1>
 <div class="tnav"><button data-v="inicio" class="on" onclick="ir('inicio')">🏠 Inicio</button><button data-v="libros" onclick="ir('libros',RESET)">📖 Libros</button><button data-v="autores" onclick="ir('autores')">✍️ Autores</button><button data-v="apuntes" onclick="ir('apuntes')">💡 Apuntes</button><button data-v="stats" onclick="ir('stats')">📊 Estadísticas</button></div>
-<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=1797017279'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
+<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=4072934307'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
 <main id="main"><div class="loading">Cargando tu biblioteca…</div></main>
 <button class="fab" onclick="abrirNuevo()" title="Añadir libro">+</button>
 <nav>
@@ -375,7 +375,7 @@ function buscaIni(){
   const aps=APUNTES.filter(a=>casa(apTexto(a))).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>]+/g,' ').replace(/\s+/g,' ').trim();const i=Math.max(0,norm(t).indexOf(pal[0]||'')-60);return (i?'…':'')+t.slice(i,i+n)+(t.length>i+n?'…':'')};
   let h='';
-  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=1797017279&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
+  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=4072934307&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
   h+=`<h2>📖 Libros <span class="muted">${libs.length}${libs.length>30?' · enseño 30':''}</span></h2>`+(libs.length?libs.slice(0,30).map(tarjeta).join(''):'<div class="muted" style="margin:0 4px 8px">Ningún libro con eso.</div>');
   h+=`<h2>💡 En tus apuntes <span class="muted">${aps.length}${aps.length>30?' · enseño 30':''}</span></h2>`+(aps.length?aps.slice(0,30).map(a=>{const l=porId(a.libro_id)||{};
     return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b></div>${esc(corto(apTexto(a),200))}</div></div>`}).join(''):'<div class="muted" style="margin:0 4px 8px">Nada en tus apuntes.</div>');
@@ -398,7 +398,7 @@ function bloquePrompts(){
      ${p.notas?`<div class="muted" style="margin:4px 0 8px">${esc(p.notas)}</div>`:''}
      <div class="row"><button class="btn sm" onclick="copiar(promptPorId(${p.id}).texto,'Prompt copiado: pégalo en Claude, ChatGPT o NotebookLM')">📋 Copiar</button>
      <button class="btn sec sm" onclick="verPrompt(${p.id})">👁 Ver</button><button class="btn sec sm" onclick="editarPrompt(${p.id})">✏️ Mejorar</button>
-     ${versiones(p.nombre).length>1?`<button class="btn sec sm" onclick="historial('${esc(p.nombre).replace(/'/g,"\\'")}')">🕘 ${versiones(p.nombre).length} versiones</button>`:''}</div></div>`).join('')}
+     ${versiones(p.nombre).length>1?`<button class="btn sec sm" onclick="historial(promptPorId(${p.id}).nombre)">🕘 ${versiones(p.nombre).length} versiones</button>`:''}</div></div>`).join('')}
    <button class="btn sec sm" onclick="nuevoPrompt()">+ Nuevo prompt</button>`;
 }
 function promptPorId(id){return PROMPTS.find(p=>String(p.id)===String(id))}
@@ -413,7 +413,7 @@ function editarPrompt(id){const p=id?promptPorId(id):{nombre:'',texto:'',version
    ${id?`<div class="muted" style="margin-bottom:8px">Se guardará como <b>versión ${+p.version+1}</b>. La versión ${p.version} se conserva en el historial.</div>`:`<div class="f"><label>Nombre</label><input id="prN" placeholder="Ej.: Resumen de libro corto"></div>`}
    <div class="f"><label>Texto del prompt (usa [título] y [autor] para que se rellenen solos desde cada libro)</label><textarea id="prT" rows="18" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px">${esc(p.texto)}</textarea></div>
    <div class="f"><label>¿Qué has cambiado? (nota de la versión)</label><input id="prC" placeholder="Ej.: pido 15 flashcards en vez de 10"></div>
-   <div class="row"><button class="btn ok" onclick="guardarPrompt('${id?esc(p.nombre).replace(/'/g,"\\'"):''}')">💾 Guardar ${id?'versión '+(+p.version+1):''}</button><button class="btn sec" onclick="${id?`verPrompt(${id})`:'cerrar()'}">Cancelar</button></div>`;
+   <div class="row"><button class="btn ok" onclick="guardarPrompt(${id?`promptPorId(${id}).nombre`:"''"})">💾 Guardar ${id?'versión '+(+p.version+1):''}</button><button class="btn sec" onclick="${id?`verPrompt(${id})`:'cerrar()'}">Cancelar</button></div>`;
   $('modal').classList.add('on');$('sheet').scrollTop=0}
 function nuevoPrompt(){editarPrompt(0)}
 function guardarPrompt(nombre){
@@ -594,7 +594,7 @@ function vStats(){
   ${fav.length?`<h2>⭐ Tus favoritos (5 estrellas)</h2>${fav.map(tarjeta).join('')}`:''}
   <h2>🧹 Mantenimiento</h2><div class="panel">
     <div class="muted" style="margin-bottom:8px">${LIBROS.filter(l=>l.revisar).length} fichas marcadas para revisar · ${posiblesDuplicados().length} posibles duplicados</div>
-    <div class="row"><button class="btn sec sm" onclick="ir('libros',Object.assign({},RESET,{revisar:true}))">Ver fichas a revisar</button><button class="btn sec sm" onclick="verDuplicados()">🔗 Ver y unificar duplicados</button></div></div>`;
+    <div class="row"><button class="btn sec sm" onclick="ir('libros',Object.assign({},RESET,{revisar:true}))">Ver fichas a revisar</button>${window.ES_YO?`<button class="btn sec sm" onclick="verDuplicados()">🔗 Ver y unificar duplicados</button>`:''}</div></div>`;
 }
 function claveTit(t){return norm(t).replace(/^(el|la|los|las|un|una|the)\s+/,'').replace(/[^a-z0-9]/g,'')}
 function posiblesDuplicados(){
@@ -676,9 +676,9 @@ function av(n){return AVATAR[n]||'🙂'}
 function pintaYo(){const b=$('yoBtn');if(b)b.textContent=YO?av(YO)+' '+YO:'👤 ¿Quién eres?'}
 function elegirYo(){ED=null;
   $('sheet').innerHTML=`<h3>👋 ¿Quién eres?</h3><div class="muted">Cada uno ve sus lecturas, sus pendientes y su reto. El catálogo y los apuntes son de todos. Se recuerda en este dispositivo.</div>
-   <div class="quien">${LECTORES.map(n=>`<button class="${n===YO?'on':''}" onclick="setYo('${n.replace(/'/g,"\\'")}')"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>`;
+   <div class="quien">${(window.YO_FIJO?[window.YO_FIJO]:LECTORES).map(n=>`<button class="${n===YO?'on':''}" data-n="${esc(n)}" onclick="setYo(this.dataset.n)"><span class="av">${av(n)}</span>${esc(n)}</button>`).join('')}</div>`;
   $('modal').classList.add('on')}
-function setYo(n){YO=n;try{localStorage.setItem('bib_yo',n)}catch(e){}derivar();pintaYo();$('modal').classList.remove('on');ED=null;pintar();toast('¡Hola, '+n+'! '+av(n))}
+function setYo(n){if(window.YO_FIJO&&n!==window.YO_FIJO){toast('Has entrado como '+window.YO_FIJO);return}YO=n;try{localStorage.setItem('bib_yo',n)}catch(e){}derivar();pintaYo();$('modal').classList.remove('on');ED=null;pintar();toast('¡Hola, '+n+'! '+av(n))}
 function cerrar(){if(!YO&&LECTORES.length){elegirYo();return}$('modal').classList.remove('on');ED=null}
 function abrirNuevo(){ED={id:'',titulo:'',autor:'',estado:'Pendiente',situacion:'Lo tengo',valoracion:''};FT='ficha';formulario(true)}
 let FT='ficha';
@@ -692,7 +692,7 @@ function formulario(nuevo){
   ${nuevo?'':tabsFicha()}
   ${nuevo?`<div class="panel"><div class="f"><label>Buscar el libro (título, autor o ISBN) para rellenar datos y portada</label>
     <div class="row"><input id="gbq" style="flex:1" placeholder="p. ej. 9788408172178 o Sapiens Harari" onkeydown="if(event.key==='Enter')buscarGB()"><button class="btn" onclick="buscarGB()">Buscar</button></div></div><div id="gbr"></div></div>`:''}
-  ${ED.portada?`<img src="${esc(ED.portada)}" title="Pulsa para ampliar" onclick="ampliar('${esc(ED.portada)}')" style="height:110px;border-radius:6px;float:right;margin:0 0 8px 10px;cursor:zoom-in;box-shadow:0 2px 8px rgba(0,0,0,.2)">`:''}
+  ${ED.portada?`<img src="${esc(ED.portada)}" title="Pulsa para ampliar" onclick="ampliar(this.src)" style="height:110px;border-radius:6px;float:right;margin:0 0 8px 10px;cursor:zoom-in;box-shadow:0 2px 8px rgba(0,0,0,.2)">`:''}
   <div id="dup"></div>
   ${campo('titulo','Título')}
   <div class="f"><label>Autor</label><input list="dla" value="${esc(ED.autor)}" oninput="ED.autor=this.value"><datalist id="dla">${autores.map(a=>`<option value="${esc(a)}">`).join('')}</datalist></div>
@@ -703,7 +703,7 @@ function formulario(nuevo){
     <div class="f"><label>Situación</label><select onchange="ED.situacion=this.value;if(this.value==='Suscripción'&&!ED.plataforma)ED.plataforma='Audible';const sc=$('sheet').scrollTop;formulario(!ED.id);$('sheet').scrollTop=sc">${SITUACIONES.map(s=>`<option ${ED.situacion===s?'selected':''} value="${s}">${s==='Suscripción'?'🎧 Suscripción':s}</option>`).join('')}</select></div>
     <div></div>
   </div>
-  <div class="f"><label>Formatos que tienes (marca todos)</label><div class="fmts">${[...new Set([...FORMATOS,...listaF(ED.formato)])].map(f=>`<button class="${listaF(ED.formato).includes(f)?'on':''}" onclick="toggleF('${esc(f).replace(/'/g,'')}')">${ICO_F[f]||'•'} ${esc(f)}</button>`).join('')}<button onclick="otroF()">+ otro</button></div></div>
+  <div class="f"><label>Formatos que tienes (marca todos)</label><div class="fmts">${[...new Set([...FORMATOS,...listaF(ED.formato)])].map(f=>`<button class="${listaF(ED.formato).includes(f)?'on':''}" data-f="${esc(f)}" onclick="toggleF(this.dataset.f)">${ICO_F[f]||'•'} ${esc(f)}</button>`).join('')}<button onclick="otroF()">+ otro</button></div></div>
   ${ED.situacion==='Suscripción'?`<div class="f"><label>🎧 Plataforma donde lo leo / escucho</label><input list="dlp" value="${esc(ED.plataforma||'')}" oninput="ED.plataforma=this.value" placeholder="Audible, Storytel, Kindle Unlimited…"><datalist id="dlp">${PLATAFORMAS.map(p=>`<option value="${p}">`).join('')}</datalist></div>`:''}
   ${campo('prestado_a','🤝 Prestado a (déjalo vacío si lo tienes tú)')}
   <div class="f2">${campo('serie','Saga / serie')}${campo('num_serie','N.º en la saga','number')}</div>
@@ -714,7 +714,7 @@ function formulario(nuevo){
   ${ED.revisar?`<label class="muted" style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><input type="checkbox" style="width:auto" onchange="ED.revisar=this.checked?'':'Sí'"> Ficha revisada (quitar aviso)</label>`:''}
   <div class="row" style="justify-content:space-between;margin-top:6px">
     <div class="row"><button class="btn" onclick="guardar()">💾 Guardar</button><button class="btn sec" onclick="cerrar()">Cancelar</button></div>
-    ${nuevo?'':`<button class="btn del" id="bdel" onclick="borrar()">🗑️ Borrar</button>`}
+    ${nuevo||!window.ES_YO?'':`<button class="btn del" id="bdel" onclick="borrar()">🗑️ Borrar</button>`}
   </div>
   ${!nuevo&&ED.origen?`<div class="muted" style="margin-top:10px">Origen: ${esc(ED.origen)} · ID ${ED.id}${ED.actualizado?' · Modificado '+esc(ED.actualizado):''}</div>`:''}`;
   $('modal').classList.add('on'); $('sheet').scrollTop=0;
@@ -779,7 +779,7 @@ function apuntesLibro(){
   const id=ED.id, A=t=>apDe(id,t);
   const idea=unico('idea'), res=unico('resumen'), mapa=unico('mapa'), comic=unico('comic');
   const plan=A('plan'), fl=A('flashcard'), pr=A('pregunta');
-  const portada=ED.portada?`<img src="${esc(ED.portada)}" onclick="ampliar('${esc(ED.portada)}')" style="height:70px;border-radius:5px;float:right;margin:0 0 6px 10px;cursor:zoom-in">`:'';
+  const portada=ED.portada?`<img src="${esc(ED.portada)}" onclick="ampliar(this.src)" style="height:70px;border-radius:5px;float:right;margin:0 0 6px 10px;cursor:zoom-in">`:'';
   const lista=(tipo)=>A(tipo).map(x=>`<div class="ap ${tipo}"><div class="tx">${x.titulo?`<div class="tit">${esc(x.titulo)}</div>`:''}<span class="txt">${esc(x.texto)}</span>${x.respuesta&&tipo!=='recomendado'?`<div class="pg">👉 ${esc(x.respuesta)}</div>`:''}${x.autor_rec?' <span class="muted">— '+esc(x.autor_rec)+'</span>':''}
       ${tipo==='recomendado'&&x.respuesta?`<div class="pg">${esc(x.respuesta)}</div>`:''}${x.pagina?`<div class="pg">pág. ${esc(x.pagina)}</div>`:''}
       ${x.libro_rec_id&&porId(x.libro_rec_id)?`<div class="pg"><a href="#" onclick="abrir(${x.libro_rec_id});return false">→ ver ficha (${esc(porId(x.libro_rec_id).situacion||'')})</a></div>`:''}${marcaClaude(x)}</div>${itemBtns(x)}</div>`).join('');
@@ -789,7 +789,7 @@ function apuntesLibro(){
 
   ${idea?`<div class="panel idea"><div class="muted">💎 Idea central</div><div class="quote" style="font-size:16px">${mdInline(idea.texto)}</div></div>`:''}
 
-  ${sec('infografia','🖼️ Infografía',unico('infografia')?1:0,(()=>{const inf=unico('infografia');return `${inf&&inf.url?`<img src="${esc(inf.url)}" onclick="ampliar('${esc(inf.url)}')" style="width:100%;max-width:520px;display:block;margin:0 auto 10px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:zoom-in">
+  ${sec('infografia','🖼️ Infografía',unico('infografia')?1:0,(()=>{const inf=unico('infografia');return `${inf&&inf.url?`<img src="${esc(inf.url)}" onclick="ampliar(this.src)" style="width:100%;max-width:520px;display:block;margin:0 auto 10px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:zoom-in">
       <div class="row" style="justify-content:center;margin-bottom:10px"><button class="btn sm" onclick="ampliar(unico('infografia').url)">🔍 Ver en grande</button>${inf.respuesta?`<a class="btn sec sm" style="text-decoration:none" href="${esc(inf.respuesta)}" target="_blank">📂 Abrir en Drive</a>`:''}</div>`:''}
      <div class="addrow"><input id="infU" placeholder="Enlace a la imagen (Drive o web)" value="${esc(inf?inf.respuesta||inf.url:'')}"><button class="btn sm" onclick="const v=$('infU').value.trim();guardarUnico('infografia',{texto:'Infografía one-page',url:urlImagen(v),respuesta:v})">💾</button></div>`})(),'Una lámina-resumen del libro en una sola imagen. Te la preparo yo junto con el resumen.')}
 
@@ -837,7 +837,7 @@ function apuntesLibro(){
      <textarea id="flX" rows="3" placeholder="Una por línea: pregunta;respuesta"></textarea>
      <div class="row" style="margin-top:6px"><button class="btn sm" onclick="nuevasFlash()">+ Añadir</button></div>`,'Tarjetas de repaso. Formato: pregunta;respuesta (una por línea).')}
 
-  ${sec('comic','🎨 Cómic-resumen',comic?1:0,`${comic&&comic.url?`<img src="${esc(comic.url)}" onclick="ampliar('${esc(comic.url)}')" style="width:100%;border-radius:8px;margin-bottom:8px;cursor:zoom-in">`:''}
+  ${sec('comic','🎨 Cómic-resumen',comic?1:0,`${comic&&comic.url?`<img src="${esc(comic.url)}" onclick="ampliar(this.src)" style="width:100%;border-radius:8px;margin-bottom:8px;cursor:zoom-in">`:''}
      ${comic?`<div id="coVer">${md(comic.texto)}${comic.moraleja?`<div class="row" style="margin:8px 0"><button class="btn sm" onclick="copiar(unico('comic').moraleja+'\\n\\n'+unico('comic').texto,'Prompt + guion copiados: pégalos en ChatGPT o Gemini')">📋 Copiar prompt para generar la imagen</button></div>`:''}
        <button class="btn sec sm" onclick="$('coVer').style.display='none';$('coEd').style.display='block'">✏️ Editar / añadir imagen</button></div>`:''}
      <div id="coEd" style="display:${comic?'none':'block'}">
@@ -1061,7 +1061,7 @@ function lecturasFamilia(){
 }
 function formLectura(){const x=EDL;
   return `<div class="panel" style="margin-top:8px"><b>${x.id?'✏️ Editar lectura':'➕ Nueva lectura'}</b>
-   <div class="f2" style="margin-top:8px"><div class="f"><label>Lector</label><select onchange="EDL.lector=this.value">${LECTORES.map(n=>`<option ${x.lector===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+   <div class="f2" style="margin-top:8px"><div class="f"><label>Lector</label><select onchange="EDL.lector=this.value">${(window.YO_FIJO?[window.YO_FIJO]:LECTORES).map(n=>`<option ${x.lector===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
    <div class="f"><label>Estado</label><select onchange="EDL.estado=this.value">${ESTADOS.map(e=>`<option ${x.estado===e?'selected':''}>${e}</option>`).join('')}</select></div></div>
    <div class="f2"><div class="f"><label>Empezado el</label><input type="date" value="${esc(String(x.fecha_inicio||'').slice(0,10))}" onchange="EDL.fecha_inicio=this.value"></div>
    <div class="f"><label>Terminado el</label><input type="date" value="${esc(String(x.fecha_fin||'').slice(0,10))}" onchange="EDL.fecha_fin=this.value"></div></div>
@@ -1153,7 +1153,7 @@ aplicarTam();
 window.ARRANCA_BIB=()=>cargar(window.LIBRO_INI?()=>{if(porId(window.LIBRO_INI))abrir(window.LIBRO_INI,'apuntes')}:null);
 arrancarWeb();
 </script>
-<script src="../completar_bib.js?v=1c50d95a"></script>
+<script src="../completar_bib.js?v=1062b4a3"></script>
 <script>
 </script>
 
