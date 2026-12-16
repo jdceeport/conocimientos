@@ -1,7 +1,7 @@
 // 🧠 Conocimientos · función de Supabase (nivel 2)
 // Lo que la página no puede hacer sola desde el navegador:
 //   · gemini   → llamar a Gemini con tu clave (GEMINI_KEY, guardada como secreto en Supabase)
-//   · enlace   → leer los datos de un enlace (YouTube, Spotify, podcasts, webs) y que la IA proponga tema
+//   · enlace   → leer los datos de un enlace (YouTube con su API oficial; Spotify, podcasts, webs) y que la IA proponga tema
 //   · imagen   → traer una imagen de un enlace (imagen directa, miniatura de YouTube u og:image) y guardarla en el cajón «conocimientos-img»
 //   · probar   → comprobar la clave y decir qué modelo se usa
 // Solo responde al dueño (y a la familia, solo para «imagen»): lo comprueba la propia base de datos con mt_familia() y la sesión de quien llama.
@@ -145,7 +145,53 @@ const TIPOS_IMG: Record<string, string> = { "image/jpeg": "jpg", "image/jpg": "j
 
 const UA = { "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36", "Accept-Language": "es-ES,es;q=0.9", "Cookie": "CONSENT=YES+cb; SOCS=CAI" };
 
-async function datosEnlace(url: string, coleccion: string, temas: string[], generos: string[], tieneClave: boolean) {
+/* ---------------- 📺 API oficial de YouTube (YouTube Data API v3) ----------------
+   Clave: YOUTUBE_KEY (secreto en Supabase); si no está, se prueba con GEMINI_KEY (sirve si en ese proyecto de Google
+   está activada la «YouTube Data API v3»). Rápida, exacta y sin gastar Gemini. */
+async function youtubeApi(url: string, d: any, diag: string[]): Promise<string[] | null> {
+  const clave = Deno.env.get("YOUTUBE_KEY") || Deno.env.get("GEMINI_KEY");
+  if (!clave) { diag.push("API de YouTube: falta la clave (secreto YOUTUBE_KEY en Supabase)"); return null; }
+  const vid = idYoutube(url);
+  const hm = url.match(/youtube\.com\/(@[^\/?#]+)/i), cm = url.match(/\/channel\/(UC[\w-]+)/i);
+  let api = "";
+  if (vid) api = "videos?part=snippet,contentDetails&id=" + vid;
+  else if (hm) api = "channels?part=snippet&forHandle=" + encodeURIComponent(decodeURIComponent(hm[1]));
+  else if (cm) api = "channels?part=snippet&id=" + cm[1];
+  else return null;
+  try {
+    const r = await fetch("https://www.googleapis.com/youtube/v3/" + api + "&hl=es", { headers: { "x-goog-api-key": clave }, signal: AbortSignal.timeout(10000) });
+    const txt = await r.text();
+    if (r.status !== 200) {
+      let msg = txt; try { msg = JSON.parse(txt).error.message; } catch { /* */ }
+      diag.push("API de YouTube (" + r.status + "): " + String(msg).slice(0, 160) + (r.status === 403 ? " · Activa la «YouTube Data API v3» para esa clave o pon el secreto YOUTUBE_KEY" : ""));
+      return null;
+    }
+    const it = (JSON.parse(txt).items || [])[0];
+    if (!it) { diag.push("API de YouTube: " + (vid ? "vídeo" : "canal") + " no encontrado (¿privado o borrado?)"); return null; }
+    const s = it.snippet || {}, th = s.thumbnails || {};
+    if (vid) {
+      d.titulo = s.title || ""; d.canal = s.channelTitle || ""; d.fecha = String(s.publishedAt || "").slice(0, 10);
+      d.descripcion = s.description || ""; d.duracion = it.contentDetails ? iso8601(it.contentDetails.duration) : "";
+      d.miniatura = ((th.maxres || th.high || th.medium || th.default) || {}).url || "";
+    } else {
+      d.titulo = s.title || ""; d.canal = s.title || ""; d.descripcion = s.description || "";
+      d.miniatura = ((th.high || th.medium || th.default) || {}).url || "";
+    }
+    return d.titulo ? (s.tags || []) : null;
+  } catch (e) { diag.push("API de YouTube: " + String((e as Error).message || e).slice(0, 160)); return null; }
+}
+/* Tema sin IA: el del canal si ya lo tienes guardado con tema; si no, uno de tus temas cuyo nombre salga en el título o las etiquetas */
+function temaSinIA(canal: string, texto: string, temas: string[], canales: { nombre: string; tema: string }[]): string {
+  const norm = (x: string) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const c = norm(canal);
+  const ch = c ? canales.find((x) => norm(x.nombre) === c && String(x.tema || "").trim()) : null;
+  if (ch) return String(ch.tema).trim();
+  const t = " " + norm(texto).replace(/[^a-z0-9ñ]+/g, " ") + " ";
+  return temas.map((n) => String(n || "").trim()).filter((n) => n.length > 2)
+    .find((n) => t.indexOf(" " + norm(n).replace(/[^a-z0-9ñ]+/g, " ").trim() + " ") >= 0) || "";
+}
+
+async function datosEnlace(url: string, coleccion: string, temas: string[], generos: string[], tieneClave: boolean, canales: { nombre: string; tema: string }[] = []) {
   url = String(url || "").trim();
   if (!/^https?:/i.test(url)) url = "https://" + url;
   const d: any = { url, titulo: "", canal: "", fecha: "", duracion: "", descripcion: "", miniatura: "", invitado: "", numero: "", tema: "" };
@@ -157,7 +203,9 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
       return await textoHasta(r, MAX_HTML);
     } catch (e) { diag.push(u.split("?")[0].replace(/^https?:..(www\.)?/, "") + " → " + String((e as Error).message || e).slice(0, 120)); return ""; }
   };
-  if (esYoutube(url)) {
+  let etiquetas: string[] | null = null;   // no es null si la API de YouTube ha dado los datos (entonces no hace falta Gemini)
+  if (esYoutube(url)) etiquetas = await youtubeApi(url, d, diag);
+  if (esYoutube(url) && !d.titulo) {
     let t = await pedir("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url));
     if (!t) t = await pedir("https://noembed.com/embed?url=" + encodeURIComponent(url));
     try { if (t) { const o = JSON.parse(t); if (!o.error) { d.titulo = o.title || ""; d.canal = o.author_name || ""; d.miniatura = o.thumbnail_url || ""; } } } catch { /* */ }
@@ -230,6 +278,11 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
     }
     return d;
   }
+  if (etiquetas) {   // 📺 datos de la API de YouTube: el tema, sin Gemini (más rápido)
+    d.tema = temaSinIA(d.canal, [d.titulo].concat(etiquetas).join(" "), temas, canales);
+    d.fuenteDatos = "youtube";
+    return d;
+  }
   if (tieneClave && d.titulo) {
     try {
       const r = await gemini([{ text: "Clasifica este " + (coleccion === "podcasts" ? "episodio de podcast" : "vídeo") + ".\nTítulo: " + d.titulo + "\nCanal: " + d.canal + "\nDescripción: " + d.descripcion.slice(0, 1500) +
@@ -280,7 +333,7 @@ Deno.serve(async (req) => {
     const tieneClave = !!Deno.env.get("GEMINI_KEY");
     switch (b.accion) {
       case "gemini": { const r = await gemini(b.parts || [], !!b.json, !!b.busqueda); return json({ resultado: r, modelo: ULTIMO }); }
-      case "enlace": return json({ resultado: await datosEnlace(b.url, b.coleccion || "", b.temas || [], b.generos || [], tieneClave) });
+      case "enlace": return json({ resultado: await datosEnlace(b.url, b.coleccion || "", b.temas || [], b.generos || [], tieneClave, b.canales || []) });
       case "imagen": return json({ resultado: await imagenDeUrl(b.url, !!b.bib) });
       case "probar": { const ms = await modelosFlash(); const t = await gemini([{ text: 'Di "hola" y nada más.' }], false); return json({ resultado: { modelo: ULTIMO || ms[0], respuesta: t, tieneClave } }); }
       case "estado": return json({ resultado: { tieneClave } });

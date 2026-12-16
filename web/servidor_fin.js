@@ -73,7 +73,8 @@ function funcion_(cuerpo) {
 }
 function nombresTemas_(ambito) { return leer_(hoja_('Temas')).filter(function (t) { return t.ambito === ambito; }).map(function (t) { return t.nombre; }); }
 function datosEnlace(url, coleccion) {
-  return funcion_({ accion: 'enlace', url: url, coleccion: coleccion || '', temas: nombresTemas_('general'), generos: nombresTemas_('musica') })
+  return funcion_({ accion: 'enlace', url: url, coleccion: coleccion || '', temas: nombresTemas_('general'), generos: nombresTemas_('musica'),
+    canales: leer_(hoja_('Youtube')).filter(function (c) { return c.tema; }).map(function (c) { return { nombre: c.nombre, tema: c.tema }; }) })
     .then(function (r) { return r.resultado; });
 }
 /* Los resúmenes van directos de la página a Gemini (en Supabase hay un límite de 150 s y un vídeo tarda más) */

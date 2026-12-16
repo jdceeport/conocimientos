@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:1249172974*/(function(){try{var B="1249172974";fetch("../version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:3972502929*/(function(){try{var B="3972502929";fetch("../version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <style>
@@ -165,8 +165,8 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line
 .entrada .sec{background:none;border:1px solid #e5e7eb;border-radius:10px;padding:8px 14px;cursor:pointer}
 </style>
 <script src="../supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
-<script src="../servidor.js?v=05ad2450"></script>
-<script src="../arranque_bib.js?v=05ad2450"></script>
+<script src="../servidor.js?v=fa66e9f6"></script>
+<script src="../arranque_bib.js?v=fa66e9f6"></script>
 <style>
 /* cabecera clara */
 header{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid var(--line)}
@@ -181,7 +181,7 @@ header .sync{color:var(--soft)}
 <div class="entrada" id="entrada"><div style="font-size:54px">📚</div><h1>Mi Biblioteca</h1><p>Cargando…</p></div>
 <header><h1 onclick="ir('inicio')">📚 Mi Biblioteca</h1>
 <div class="tnav"><button data-v="inicio" class="on" onclick="ir('inicio')">🏠 Inicio</button><button data-v="libros" onclick="ir('libros',RESET)">📖 Libros</button><button data-v="autores" onclick="ir('autores')">✍️ Autores</button><button data-v="apuntes" onclick="ir('apuntes')">💡 Apuntes</button><button data-v="stats" onclick="ir('stats')">📊 Estadísticas</button></div>
-<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=1249172974'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
+<a href="../" class="yo cambia" id="aCon" style="display:none;text-decoration:none" target="_top" title="Ir a Conocimientos" onclick="this.href=window.APP_URL+'?v=3972502929'">🧠<span class="lbl"> Conocimientos</span></a><button class="yo" id="yoBtn" onclick="elegirYo()">👤</button><span class="sync" id="sync"></span></header>
 <main id="main"><div class="loading">Cargando tu biblioteca…</div></main>
 <button class="fab" onclick="abrirNuevo()" title="Añadir libro">+</button>
 <nav>
@@ -232,7 +232,56 @@ const estrellas=n=>n?'★'.repeat(+n)+'☆'.repeat(5-n):'';
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
 /* En la app unida, las funciones del servidor de la Biblioteca se llaman bib_… */
 function run(fn,...args){return SERVIDOR.llamar('bib_'+fn,args)}
-function aObj(r){const o={};COLS.forEach((c,i)=>o[c]=r[i]);o._n=norm(o.titulo+' '+o.autor+' '+o.serie+' '+o.genero+' '+o.notas+' '+(o.plataforma||''));return o}
+function aObj(r){const o={};COLS.forEach((c,i)=>o[c]=r[i]);o._n=norm(o.titulo+' '+o.autor+' '+o.serie+' '+o.genero+' '+o.notas+' '+(o.plataforma||''));
+  o._bt=normQ(o.titulo);o._ba=normQ([o.autor,o.serie].filter(Boolean).join(' · '));o._br=normQ([o.genero,o.notas,o.plataforma].filter(Boolean).join(' · '));return o}
+
+/* ---------- 🔎 Cómo se escribe una búsqueda (igual que en Mis Tareas) ----------
+   t: delante (o el botón T) = solo en los títulos · palabras sueltas · "frase exacta" entre comillas · -palabra o -"frase" para quitar lo que la tenga.
+   Con varias palabras salen primero los que tienen TODAS y después, aparte, los que tienen solo alguna. Dentro, primero lo que coincide en el título. */
+const Q_TIT_RE=/^\s*t:\s*/i;
+const normQ=s=>norm(s).replace(/\s+/g,' ').trim();
+function partesBusca(q){
+  const r={si:[],no:[],tit:false},re=/(-?)"([^"]*)"?|(\S+)/g;let m;q=String(q||'');
+  if(Q_TIT_RE.test(q)){r.tit=true;q=q.replace(Q_TIT_RE,'')}
+  while((m=re.exec(q))){
+    let neg=!!m[1];const fr=m[2]!==undefined;let w=fr?m[2]:m[3];
+    if(!fr&&w.length>1&&w[0]==='-'){neg=true;w=w.slice(1)}
+    w=normQ(w.replace(/"/g,''));if(!w||w==='-')continue;
+    (neg?r.no:r.si).push(w);
+  }
+  if(r.si.length>1){const l=r.si.filter(x=>x.length>=2);if(l.length)r.si=l}   // con varias palabras, las de una letra no cuentan
+  r.vacia=!r.si.length&&!r.no.length;
+  return r;
+}
+/* ¿hay algo que buscar? (con «t:» solo, o una sola letra, todavía no) */
+function hayBusca(q,min){const P=partesBusca(q);return !P.vacia&&normQ(String(q||'').replace(Q_TIT_RE,'').replace(/"/g,'')).length>=(min||1)}
+/* campos: textos ya normalizados, del más importante (título) al menos. Devuelve null si no encaja */
+function encaja(P,campos,alguna){
+  campos=campos.map(c=>c||'');
+  if(P.no.some(w=>campos.some(c=>c.includes(w))))return null;
+  const cnt=campos.map(()=>0);let n=0;
+  P.si.forEach(w=>{const i=campos.findIndex(c=>c.includes(w));if(i>=0){n++;cnt[i]++}});
+  if(P.si.length&&(alguna?!n:n<P.si.length))return null;
+  return {n,cnt,todas:n===P.si.length};
+}
+/* busca q en arr; campos(x,soloTitulos) da los textos de cada cosa; desempate = el orden de siempre */
+function buscar(arr,q,campos,desempate){
+  const P=partesBusca(q),alguna=P.si.length>1,res=[];
+  arr.forEach(x=>{const r=encaja(P,campos(x,P.tit),alguna);if(r)res.push({x,r})});
+  const cmpC=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return b[i]-a[i];return 0};
+  res.sort((a,b)=>(b.r.n-a.r.n)||cmpC(a.r.cnt,b.r.cnt)||(desempate?desempate(a.x,b.x):0));
+  const nTodas=res.filter(o=>o.r.todas).length;
+  return {res,P,dos:alguna&&nTodas<res.length,nTodas,nAlguna:res.length-nTodas};
+}
+/* pinta los resultados; si hay de los dos grupos, con su rótulo «Con todas las palabras» / «Solo con alguna» */
+function conGrupos(B,pinta,max){
+  let h='',g=null;
+  B.res.slice(0,max).forEach(o=>{
+    if(B.dos&&g!==o.r.todas){g=o.r.todas;h+=`<div class="gq">${g?'✅ Con todas las palabras':'➕ Solo con alguna de las palabras'} <span>${g?B.nTodas:B.nAlguna}</span></div>`}
+    h+=pinta(o.x)});
+  return h;
+}
+const camposLibro=(l,tit)=>tit?[l._bt]:[l._bt,l._ba,l._br];
 /* ---------- formatos ---------- */
 const FORMATOS=['Papel','EPUB','PDF','Kindle','Audiolibro','DOC','DOCX','MOBI'];
 const ICO_F={Papel:'📕',EPUB:'📱',PDF:'📄',Kindle:'📗',Audiolibro:'🎧',DOC:'📝',DOCX:'📝',MOBI:'📘',Podcast:'🎙️'};
@@ -326,7 +375,7 @@ function vInicio(){
   const prestados=LIBROS.filter(l=>l.prestado_a);
   const ultimosL=[...new Set(misLeidas().filter(x=>x.fecha_fin).sort((a,b)=>String(b.fecha_fin).localeCompare(String(a.fecha_fin))).map(x=>x.libro_id))].slice(0,5).map(porId).filter(Boolean);
   $('main').innerHTML=`
-  <div class="search"><input id="qIni" placeholder="🔍 Busca en tu biblioteca: título, autor, saga, apuntes…" value="${esc(QI)}" autocomplete="off" oninput="QI=this.value;buscaIni()"></div>
+  <div class="search"><input id="qIni" data-bq="1" placeholder="🔍 Busca en tu biblioteca: título, autor, saga, apuntes…" value="${esc(QI)}" autocomplete="off" oninput="QI=this.value;buscaIni()"></div>
   <div id="resIni"></div><div id="iniResto">
   <div class="muted" style="margin:2px 4px 8px">${av(YO)} Biblioteca de <b>${esc(YO)}</b> · <a href="#" onclick="elegirYo();return false">cambiar</a></div>
   <div class="grid">
@@ -368,17 +417,20 @@ let QI='';
 function buscaIni(){
   const r=$('resIni'),resto=$('iniResto');if(!r)return;
   const q=QI.trim();
-  if(q.length<2){r.innerHTML='';if(resto)resto.style.display='';return}
+  if(!hayBusca(q,2)){r.innerHTML='';if(resto)resto.style.display='';return}
   if(resto)resto.style.display='none';
-  const pal=norm(q).split(/\s+/).filter(Boolean),casa=t=>{t=norm(t);return pal.every(w=>t.includes(w))};
-  const libs=LIBROS.filter(l=>pal.every(w=>l._n.includes(w)));
-  const aps=APUNTES.filter(a=>casa(apTexto(a))).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-  const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>]+/g,' ').replace(/\s+/g,' ').trim();const i=Math.max(0,norm(t).indexOf(pal[0]||'')-60);return (i?'…':'')+t.slice(i,i+n)+(t.length>i+n?'…':'')};
+  const B=buscar(LIBROS,q,camposLibro,(a,b)=>norm(a.titulo).localeCompare(norm(b.titulo)));
+  /* apuntes: su título primero, luego el resto del texto; con «solo títulos», solo su título */
+  const BA=buscar(APUNTES,q,(a,tit)=>tit?[normQ(a.titulo)]:[normQ(a.titulo),normQ([a.texto,a.respuesta,a.moraleja,a.autor_rec].filter(Boolean).join(' · '))],(a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const p0=B.P.si[0]||'';
+  const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>]+/g,' ').replace(/\s+/g,' ').trim();const i=Math.max(0,norm(t).indexOf(p0)-60);return (i?'…':'')+t.slice(i,i+n)+(t.length>i+n?'…':'')};
+  const nl=B.res.length,na=BA.res.length;
   let h='';
-  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=1249172974&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
-  h+=`<h2>📖 Libros <span class="muted">${libs.length}${libs.length>30?' · enseño 30':''}</span></h2>`+(libs.length?libs.slice(0,30).map(tarjeta).join(''):'<div class="muted" style="margin:0 4px 8px">Ningún libro con eso.</div>');
-  h+=`<h2>💡 En tus apuntes <span class="muted">${aps.length}${aps.length>30?' · enseño 30':''}</span></h2>`+(aps.length?aps.slice(0,30).map(a=>{const l=porId(a.libro_id)||{};
-    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b></div>${esc(corto(apTexto(a),200))}</div></div>`}).join(''):'<div class="muted" style="margin:0 4px 8px">Nada en tus apuntes.</div>');
+  if(B.P.tit)h+=`<div class="muted" style="margin:-2px 4px 8px">🔤 Buscando solo en los títulos</div>`;
+  if(window.ES_TODO)h+=`<div class="row" style="justify-content:flex-end;margin:-2px 0 8px"><a class="btn sec sm" style="text-decoration:none" target="_top" href="${esc(window.APP_URL+'?v=3972502929&q='+encodeURIComponent(q))}">🧠 Buscar «${esc(q)}» también en Conocimientos →</a></div>`;
+  h+=`<h2>📖 Libros <span class="muted">${nl}${nl>30?' · enseño 30':''}</span></h2>`+(nl?conGrupos(B,tarjeta,30):'<div class="muted" style="margin:0 4px 8px">Ningún libro con eso.</div>');
+  h+=`<h2>💡 En tus apuntes <span class="muted">${na}${na>30?' · enseño 30':''}</span></h2>`+(na?conGrupos(BA,a=>{const l=porId(a.libro_id)||{};
+    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b></div>${esc(corto(apTexto(a),200))}</div></div>`},30):`<div class="muted" style="margin:0 4px 8px">${B.P.tit?'Ningún apunte con eso en su título.':'Nada en tus apuntes.'}</div>`);
   r.innerHTML=h;
   try{marcarB(r,q)}catch(e){}
 }
@@ -452,7 +504,6 @@ function cambiarObjetivo(){
 
 /* ---------- LIBROS ---------- */
 function filtrar(){
-  const q=norm(F.q).split(/\s+/).filter(Boolean);
   let r=LIBROS.filter(l=>{
     if(F.estado==='_sin'&&l.estado)return false;
     if(F.estado&&F.estado!=='_sin'&&l.estado!==F.estado)return false;
@@ -463,7 +514,7 @@ function filtrar(){
     if(F.autor&&l.autor!==F.autor)return false;
     if(F.revisar&&!l.revisar)return false;
     if(F.lector&&!LECTURAS.some(x=>x.lector===F.lector&&String(x.libro_id)===String(l.id)&&x.estado==='Leído'))return false;
-    return q.every(w=>l._n.includes(w));
+    return true;
   });
   const o=F.orden;
   const cmp={titulo:(a,b)=>norm(a.titulo).localeCompare(norm(b.titulo)),
@@ -471,13 +522,15 @@ function filtrar(){
     valoracion:(a,b)=>(+b.valoracion||0)-(+a.valoracion||0),
     recientes:(a,b)=>String(b.actualizado||b.fecha_fin).localeCompare(String(a.actualizado||a.fecha_fin))||b.id-a.id,
     serie:(a,b)=>norm(a.serie||'zzz').localeCompare(norm(b.serie||'zzz'))||(+a.num_serie||0)-(+b.num_serie||0)}[o];
-  return r.sort(cmp);
+  if(!hayBusca(F.q)){r=r.sort(cmp);r.B=null;return r}
+  /* 🔎 con búsqueda: primero los que tienen todas las palabras (antes los que las tienen en el título) y luego los que tienen alguna; a igualdad, el orden elegido */
+  const B=buscar(r,F.q,camposLibro,cmp),o2=B.res.map(x=>x.x);o2.B=B;return o2;
 }
 function vLibros(){
   const formatos=[...new Set(LIBROS.flatMap(l=>listaF(l.formato)))].sort();
   const opt=(arr,sel,todos)=>`<option value="">${todos}</option>`+arr.map(([v,t])=>`<option value="${esc(v)}" ${sel===v?'selected':''}>${esc(t)}</option>`).join('');
   $('main').innerHTML=`${volver()}
-  <div class="search"><input id="q" placeholder="🔍 Busca título, autor, saga, notas…" value="${esc(F.q)}" oninput="F.q=this.value;F.limite=60;lista()"></div>
+  <div class="search"><input id="q" data-bq="1" autocomplete="off" placeholder="🔍 Busca título, autor, saga, notas…" value="${esc(F.q)}" oninput="F.q=this.value;F.limite=60;lista()"></div>
   ${F.autor?`<span class="chip">✍️ ${esc(F.autor)} <button onclick="F.autor='';vLibros()">✕</button></span>`:''}
   <div class="bar">
     <select onchange="F.estado=this.value;F.limite=60;lista()">${opt([...ESTADOS.map(e=>[e,e]),['_sin','Sin estado']],F.estado,'Cualquier estado')}</select>
@@ -492,8 +545,9 @@ function vLibros(){
 }
 function lista(){
   const r=filtrar(), e=$('lista'); if(!e)return;
-  e.innerHTML=`<div class="muted" style="margin:0 4px 8px">${r.length} libro${r.length===1?'':'s'}</div>`+
-    r.slice(0,F.limite).map(tarjeta).join('')+
+  const B=r.B;
+  e.innerHTML=`<div class="muted" style="margin:0 4px 8px">${r.length} libro${r.length===1?'':'s'}${B&&B.P.tit?' · 🔤 solo en los títulos':''}</div>`+
+    (B?conGrupos(B,tarjeta,F.limite):r.slice(0,F.limite).map(tarjeta).join(''))+
     (r.length>F.limite?`<button class="btn sec more" onclick="F.limite+=100;lista()">Mostrar más (${r.length-F.limite})</button>`:'');
 }
 
@@ -532,28 +586,31 @@ const GRUPOS={'':'Todo',resumen:'📝 Resúmenes',ideas:'💡 Ideas',frase:'💬
 function enGrupo(a,g){if(!g)return true;if(g==='resumen')return ['resumen','idea','mapa','comic'].includes(a.tipo);if(g==='ideas')return ['ensenanza','concepto','plan'].includes(a.tipo);if(g==='flashcard')return ['flashcard','pregunta'].includes(a.tipo);return a.tipo===g}
 function vApuntes(){
   const c=g=>APUNTES.filter(a=>enGrupo(a,g)).length;
-  $('main').innerHTML=`${volver()}<div class="search"><input placeholder="🔍 Busca en tus resúmenes, frases, ideas…" value="${esc(QAP)}" oninput="QAP=this.value;listaAp()"></div>
+  $('main').innerHTML=`${volver()}<div class="search"><input data-bq="1" autocomplete="off" placeholder="🔍 Busca en tus resúmenes, frases, ideas…" value="${esc(QAP)}" oninput="QAP=this.value;listaAp()"></div>
   <div class="seg" style="margin-bottom:10px">${Object.keys(GRUPOS).map(g=>`<button class="${TAP===g?'on':''}" onclick="TAP='${g}';vApuntes()">${GRUPOS[g]} (${c(g)})</button>`).join('')}</div>
   <div id="lap"></div>`;
   listaAp();
 }
 function apTexto(a){return [a.titulo,a.texto,a.respuesta,a.moraleja,a.autor_rec].filter(Boolean).join(' ')}
 function filtradosAp(){
-  const q=norm(QAP).split(/\s+/).filter(Boolean);
-  return APUNTES.filter(a=>enGrupo(a,TAP)&&q.every(w=>norm(apTexto(a)+' '+((porId(a.libro_id)||{}).titulo||'')).includes(w)))
-    .sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id);
+  const L=APUNTES.filter(a=>enGrupo(a,TAP)),fecha=(a,b)=>String(b.fecha).localeCompare(String(a.fecha))||b.id-a.id;
+  if(!hayBusca(QAP)){const r=L.sort(fecha);r.B=null;return r}
+  /* 🔎 título del apunte y del libro primero; luego el resto del texto. Con «solo títulos», solo esos dos */
+  const B=buscar(L,QAP,(a,tit)=>{const t=normQ([a.titulo,(porId(a.libro_id)||{}).titulo].filter(Boolean).join(' · '));return tit?[t]:[t,normQ(apTexto(a))]},fecha);
+  const r=B.res.map(x=>x.x);r.B=B;return r;
 }
 function listaAp(){
   const r=filtradosAp(), fc=r.filter(a=>a.tipo==='flashcard'||a.tipo==='pregunta');
   const corto=(t,n)=>{t=String(t||'').replace(/[#*|`>-]+/g,' ').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n)+'…':t};
   $('lap').innerHTML=(fc.length?`<div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="estudiar(filtradosAp().filter(a=>a.tipo==='flashcard'||a.tipo==='pregunta'))">🃏 Estudiar estas ${fc.length} tarjetas</button></div>`:'')+
-   (r.length?r.slice(0,300).map(a=>{const l=porId(a.libro_id)||{};
+   (r.B&&r.B.P.tit?'<div class="muted" style="margin:0 4px 8px">🔤 Buscando solo en los títulos (del apunte o de su libro)</div>':'')+
+   (r.length?(r.B?(f=>conGrupos(r.B,f,300)):(f=>r.slice(0,300).map(f).join('')))(a=>{const l=porId(a.libro_id)||{};
     let cuerpo='';
     if(['resumen','mapa','comic'].includes(a.tipo))cuerpo=esc(corto(a.texto,220));
     else if(['ensenanza','concepto','cuento','plan'].includes(a.tipo))cuerpo=`${a.titulo?`<b>${esc(a.titulo)}</b> `:''}${esc(corto(a.texto,220))}${a.respuesta?`<div class="pg">👉 ${esc(a.respuesta)}</div>`:''}${a.moraleja&&a.tipo==='cuento'?`<div class="mor">✨ ${esc(a.moraleja)}</div>`:''}`;
     else if(a.tipo==='flashcard'||a.tipo==='pregunta')cuerpo=`${esc(a.texto)}<div class="pg">↳ ${esc(a.respuesta||'')}</div>`;
     else cuerpo=`<span class="txt">${esc(a.texto)}</span>${a.autor_rec?' — '+esc(a.autor_rec):''}${a.pagina?`<div class="pg">pág. ${esc(a.pagina)}</div>`:''}`;
-    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b>${a.por==='Claude'?' · 🤖':''}</div>${cuerpo}</div></div>`}).join('')
+    return `<div class="ap ${a.tipo}" style="cursor:pointer" onclick="abrir(${a.libro_id},'apuntes')"><div class="tx"><div class="muted" style="margin-bottom:3px">${TIPOS[a.tipo]||''} · <b>${esc(l.titulo||'?')}</b>${a.por==='Claude'?' · 🤖':''}</div>${cuerpo}</div></div>`})
     :`<div class="panel muted">${APUNTES.length?'Nada coincide con la búsqueda.':'Aún no tienes apuntes. Abre un libro y entra en la pestaña <b>Apuntes</b>.'}</div>`);
 }
 
@@ -1115,7 +1172,7 @@ function usarGB(i){const b=GB[i];['titulo','autor','genero','anio','paginas','is
 function guardar(luegoApuntes){
   if(!String(ED.titulo||'').trim()){toast('Pon al menos el título');return}
   const datos=Object.assign({},ED), nuevo=!ED.id, le={estado:ED.estado,valoracion:ED.valoracion,fecha_inicio:ED.fecha_inicio,fecha_fin:ED.fecha_fin};
-  ['_n','estado','valoracion','fecha_inicio','fecha_fin','veces','otros'].forEach(k=>delete datos[k]);
+  ['_n','_bt','_ba','_br','estado','valoracion','fecha_inicio','fecha_fin','veces','otros'].forEach(k=>delete datos[k]);
   EDL=null; $('modal').classList.remove('on'); ED=null; toast('Guardando…');
   run('saveBook',datos).then(fila=>{
     const o=aObj(fila), i=LIBROS.findIndex(l=>String(l.id)===String(o.id));
@@ -1384,12 +1441,14 @@ window.APPS_OK.push('Fotos');
 window.RES_SEL='#lista .card, #la .card, #lap .ap, #resIni .card, #resIni .ap';
 function quitarAcB(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function marcarB(root,q){
-  var pal=quitarAcB(q).split(/\s+/).filter(function(p){return p.length>=2});if(!pal.length||!root)return;
-  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.nodeValue.trim()&&n.parentElement&&n.parentElement.closest('.card,.ap')&&!n.parentElement.closest('input,textarea,select,script,style,mark,button,.b')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+  /* se marcan las palabras y "frases" buscadas (no las que se quitan con -); con «solo títulos», solo en los títulos */
+  var P=partesBusca(q),pal=P.si.filter(function(p){return p.length>=2});if(!pal.length||!root)return;
+  var donde=P.tit?'.card .t, .ap .tx b':'.card,.ap';
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.nodeValue.trim()&&n.parentElement&&n.parentElement.closest(donde)&&!n.parentElement.closest('input,textarea,select,script,style,mark,button,.b')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
   var nodos=[];while(w.nextNode())nodos.push(w.currentNode);
   nodos.forEach(function(n){
     var o=n.nodeValue,nm='',map=[];
-    for(var i=0;i<o.length;i++){var c=quitarAcB(o[i]);for(var j=0;j<c.length;j++){nm+=c[j];map.push(i)}}
+    for(var i=0;i<o.length;i++){var c=quitarAcB(o[i]);if(/\s/.test(c)){if(nm.slice(-1)===' ')continue;c=' '}for(var j=0;j<c.length;j++){nm+=c[j];map.push(i)}}
     var r=[];pal.forEach(function(p){var k=nm.indexOf(p);while(k>=0){r.push([map[k],map[k+p.length-1]+1]);k=nm.indexOf(p,k+p.length)}});
     if(!r.length)return;r.sort(function(a,b){return a[0]-b[0]});var u=[];
     r.forEach(function(x){var l=u[u.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else u.push(x.slice())});
@@ -1402,6 +1461,73 @@ function marcarB(root,q){
   lista=function(){_l.apply(this,arguments);try{marcarB(document.getElementById('lista'),F.q)}catch(e){}};
   listaAutores=function(){_a.apply(this,arguments);try{marcarB(document.getElementById('la'),QA)}catch(e){}};
   listaAp=function(){_p.apply(this,arguments);try{marcarB(document.getElementById('lap'),QAP)}catch(e){}};
+})();
+</script>
+
+<style>
+/* 🔤 botón «Solo títulos» y 🕘 búsquedas recientes */
+.search.sq{display:flex;gap:6px;align-items:stretch}
+.search.sq>.cxw,.search.sq>input{flex:1;min-width:0}
+.qtit{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:0 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.qtit:hover{background:#f3ebe0}
+.qtit.on{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (max-width:520px){.qtit .lg{display:none}.qtit{padding:0 14px}}
+.qrec{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(43,33,27,.15);padding:6px;display:none}
+.qrec.on{display:block}
+.qrec .qrt{font-size:12px;color:var(--soft);padding:2px 8px 4px}
+.qrec .qri{display:flex;align-items:center;gap:6px;border-radius:8px}
+.qrec .qri:hover{background:#f3ebe0}
+.qrec .qri button{background:none;border:0;cursor:pointer;text-align:left;padding:8px;font:inherit;color:inherit}
+.qrec .qri .qrq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrec .qri .qrx{color:var(--soft);padding:6px 10px}
+.gq{font-size:12px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.4px;margin:12px 4px 6px}
+.gq span{font-weight:400}
+</style>
+<script>
+/* 🔤 Solo títulos (botón T = escribir «t:» delante) y 🕘 búsquedas recientes (las 5 últimas, en este dispositivo) en los buscadores de Inicio, Libros y Apuntes */
+(function(){
+  var K='bib_busq_recientes';
+  function rec(){try{return JSON.parse(localStorage.getItem(K)||'[]').filter(function(x){return typeof x==='string'&&x.trim()})}catch(e){return[]}}
+  function guarda(L){try{localStorage.setItem(K,JSON.stringify(L.slice(0,5)))}catch(e){}}
+  function apunta(v){
+    v=String(v||'').replace(/\s+/g,' ').trim();if(!hayBusca(v,2))return;   // «t:» solo no es una búsqueda
+    var L=rec(),u=L[0]&&normQ(L[0]),n=normQ(v);
+    if(u&&(n.indexOf(u)===0||u.indexOf(n)===0))L.shift();   // seguías escribiendo la misma: se queda la última versión
+    L=L.filter(function(x){return normQ(x)!==n});L.unshift(v);guarda(L);
+  }
+  function pon(i){
+    if(i.dataset.bqOk)return;var cont=i.closest('.search');if(!cont)return;i.dataset.bqOk='1';
+    cont.classList.add('sq');
+    var b=document.createElement('button');b.type='button';b.className='qtit';b.title='Buscar solo en los títulos (o escribe t: delante)';b.innerHTML='T<span class="lg"> Solo títulos</span>';
+    var box=document.createElement('div');box.className='qrec';
+    cont.appendChild(b);cont.appendChild(box);
+    var T=null;
+    function sync(){var on=Q_TIT_RE.test(i.value);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
+    function pinta(){
+      var L=rec();
+      if(i.value.trim()||!L.length||document.activeElement!==i){box.className='qrec';box.innerHTML='';return}
+      box.innerHTML='<div class="qrt">🕘 Búsquedas recientes</div>'+L.map(function(x,k){return '<div class="qri"><button type="button" class="qrq" data-qr="'+k+'">🔎 '+esc(x)+'</button><button type="button" class="qrx" data-qrx="'+k+'" title="Quitar de recientes">✕</button></div>'}).join('');
+      box.className='qrec on';
+    }
+    b.onmousedown=function(e){e.preventDefault()};   // que el buscador no pierda el foco
+    b.onclick=function(){
+      var v=i.value;i.value=Q_TIT_RE.test(v)?v.replace(Q_TIT_RE,''):'t:'+v.replace(/^\s+/,'');
+      i.dispatchEvent(new Event('input',{bubbles:true}));try{i.focus();i.setSelectionRange(i.value.length,i.value.length)}catch(e){}
+    };
+    i.addEventListener('input',function(){sync();pinta();clearTimeout(T);var v=i.value;T=setTimeout(function(){apunta(v)},1500)});
+    i.addEventListener('focus',pinta);i.addEventListener('click',pinta);
+    i.addEventListener('keydown',function(e){if(e.key==='Enter')apunta(i.value);if(e.key==='Escape')box.className='qrec'});
+    i.addEventListener('blur',function(){apunta(i.value);setTimeout(pinta,150)});
+    box.addEventListener('mousedown',function(e){e.preventDefault()});
+    box.addEventListener('click',function(e){
+      var t=e.target.closest('[data-qr],[data-qrx]');if(!t)return;e.stopPropagation();var L=rec();
+      if(t.dataset.qrx!==undefined){L.splice(+t.dataset.qrx,1);guarda(L);pinta();return}
+      var v=L[+t.dataset.qr];if(!v)return;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));apunta(v);pinta();
+    });
+    sync();
+  }
+  function todo(){document.querySelectorAll('input[data-bq]').forEach(pon)}
+  new MutationObserver(todo).observe(document.body,{childList:true,subtree:true});todo();
 })();
 </script>
 <style>mark.bq{background:#FDE68A;color:inherit;border-radius:3px;padding:0 1px}</style>

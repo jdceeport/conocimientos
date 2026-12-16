@@ -697,6 +697,20 @@ function esYoutube_(u) { return /(youtube\.com|youtu\.be)\//i.test(u); }
 
 /* datosEnlace: su versión para la web está en web/servidor_fin.js */
 
+/** Tema sin IA: el del canal si ya lo tienes guardado con tema; si no, un tema tuyo cuyo nombre salga en el título o las etiquetas. */
+function temaSinIA_(canal, texto) {
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const c = norm(canal);
+  if (c) {
+    const ch = leer_(hoja_('Youtube')).find(x => norm(x.nombre) === c && String(x.tema || '').trim());
+    if (ch) return String(ch.tema).trim();
+  }
+  const t = ' ' + norm(texto).replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
+  const temas = leer_(hoja_('Temas')).filter(x => x.ambito === 'general').map(x => String(x.nombre || '').trim()).filter(n => n.length > 2);
+  const hit = temas.find(n => t.indexOf(' ' + norm(n).replace(/[^a-z0-9ñ]+/g, ' ').trim() + ' ') >= 0);
+  return hit || '';
+}
+
 function idYoutube_(u) {
   const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
   return m ? m[1] : '';
@@ -1662,7 +1676,8 @@ function funcion_(cuerpo) {
 }
 function nombresTemas_(ambito) { return leer_(hoja_('Temas')).filter(function (t) { return t.ambito === ambito; }).map(function (t) { return t.nombre; }); }
 function datosEnlace(url, coleccion) {
-  return funcion_({ accion: 'enlace', url: url, coleccion: coleccion || '', temas: nombresTemas_('general'), generos: nombresTemas_('musica') })
+  return funcion_({ accion: 'enlace', url: url, coleccion: coleccion || '', temas: nombresTemas_('general'), generos: nombresTemas_('musica'),
+    canales: leer_(hoja_('Youtube')).filter(function (c) { return c.tema; }).map(function (c) { return { nombre: c.nombre, tema: c.tema }; }) })
     .then(function (r) { return r.resultado; });
 }
 /* Los resúmenes van directos de la página a Gemini (en Supabase hay un límite de 150 s y un vídeo tarda más) */
