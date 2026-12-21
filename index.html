@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:3083751893*/(function(){try{var B="3083751893";fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:1221221631*/(function(){try{var B="1221221631";fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m=j&&String(j.build);if(m&&m!==B&&sessionStorage.getItem("kb_rec")!==m){sessionStorage.setItem("kb_rec",m);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -229,7 +229,7 @@ details.acc>summary .cnt{background:var(--bd);color:var(--mut);border-radius:10p
 </head>
 <body>
 <div class="entrada" id="entrada"><div style="font-size:54px">🧠</div><h1>Conocimientos</h1><p>Cargando…</p></div>
-<header><div class="hin"><h1 class="row sp" style="flex-wrap:nowrap">&#x1f9e0; Conocimientos<a href="#" class="btn sm sec" style="text-decoration:none;margin-left:auto" target="_top" title="Ir a la Biblioteca" onclick="this.href=window.APP_URL+'?v=3083751893&app=bib'">📚 Biblioteca</a><button class="btn sm sec" title="Volver a leer todo de la base de datos" onclick="toast('↻ Actualizando…');recargar(true).then(()=>toast('✅ Al día'))">↻</button></h1><div class="tabs" id="tabs"></div></div></header>
+<header><div class="hin"><h1 class="row sp" style="flex-wrap:nowrap">&#x1f9e0; Conocimientos<a href="#" class="btn sm sec" style="text-decoration:none;margin-left:auto" target="_top" title="Ir a la Biblioteca" onclick="this.href=window.APP_URL+'?v=1221221631&app=bib'">📚 Biblioteca</a><button class="btn sm sec" title="Volver a leer todo de la base de datos" onclick="toast('↻ Actualizando…');recargar(true).then(()=>toast('✅ Al día'))">↻</button></h1><div class="tabs" id="tabs"></div></div></header>
 <main id="main"><p class="mut">Cargando&#x2026;</p></main>
 <div id="modal"></div><div id="estudio"><div class="in" id="estIn"></div></div><div id="printArea"></div>
 <div id="toast"></div>
@@ -263,7 +263,7 @@ function pideLlave(msg) {
       ${msg ? '<p style="color:#b91c1c">' + msg + '</p>' : ''}
       <input class="buscar" id="llv1" type="password" placeholder="Clave" autocomplete="current-password" onkeydown="if(event.key==='Enter')okLlave(${s.hay})">
       ${s.hay ? '' : '<input class="buscar" id="llv2" type="password" placeholder="Repite la clave" onkeydown="if(event.key===\'Enter\')okLlave(false)">'}
-      <div class="row sp" style="margin-top:10px"><a href="#" class="btn sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=3083751893&app=bib'">📚 Ir a la Biblioteca</a><button class="btn ac" onclick="okLlave(${s.hay})">${s.hay ? 'Entrar' : 'Crear clave'}</button></div></div>`;
+      <div class="row sp" style="margin-top:10px"><a href="#" class="btn sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1221221631&app=bib'">📚 Ir a la Biblioteca</a><button class="btn ac" onclick="okLlave(${s.hay})">${s.hay ? 'Entrar' : 'Crear clave'}</button></div></div>`;
     setTimeout(() => { const x = document.getElementById('llv1'); if (x) x.focus(); }, 50);
   }).estadoLlave(LLAVE);
 }
@@ -335,7 +335,7 @@ const COL = {
   /* 🎵 Música: canciones, artistas, álbumes, vídeos de YouTube, playlists y conciertos */
   musica: { hoja: 'Musica', ic: '🎵', n: 'Música', uno: 'tema musical', tit: 'titulo', sub: ['artista', 'album', 'anio'], amb: 'musica', filtro: 'tipo', prevK: '',
     tipos: ['Canción', 'Artista', 'Álbum', 'Vídeo', 'Playlist', 'Concierto'], notas: 'Notas y recuerdos', notaRef: '',
-    campos: [{ k: 'url', l: '🔗 Enlace (YouTube, Spotify…; pégalo y pulsa ✨ Rellenar)', full: 1, boton: ['✨ Rellenar', "rellenarMusica(true)"], onch: "if(AUTO_REL)rellenarMusica()", ph: 'https://youtu.be/… o https://open.spotify.com/…', html: autoRelHTML },
+    campos: [{ k: 'url', l: '🔗 Enlace (YouTube, Spotify…; pégalo y pulsa ✨ Rellenar)', full: 1, boton: ['✨ Rellenar', "rellenarMusica(true)"], onch: "if(AUTO_REL||this.value.indexOf('youtu')>=0)rellenarMusica()", ph: 'https://youtu.be/… o https://open.spotify.com/…', html: autoRelHTML },
       { k: 'tipo', l: 'Tipo', t: 'select', o: 'tipos' }, { k: 'titulo', l: 'Título (canción, disco, artista…)', req: 1 },
       { k: 'artista', l: 'Artista / grupo' }, { k: 'album', l: 'Álbum' }, { k: 'anio', l: 'Año', t: 'number' }, { k: 'tema', l: 'Género', t: 'tema' },
       { k: 'valoracion', l: 'Valoración', t: 'select', o: VAL }, { k: 'etiquetas', l: 'Etiquetas (para correr, para la bici, recuerdos…)', full: 1 },
@@ -1244,22 +1244,41 @@ async function rellenarMusica(forzar) {
   const u = $('#f_url') ? $('#f_url').value.trim() : '';
   if (!u || (u === RELL && !forzar)) return;
   RELL = u; const tk = ++RELT;
-  $('#prevEnlace').innerHTML = `<div class="mut" style="margin-top:6px">⏳ Leyendo el enlace${D.tieneClave ? ' y preguntando a Gemini' : ''}… ${BTN_CANCEL}</div>`;
+  const yt = /youtu/i.test(u);
+  $('#prevEnlace').innerHTML = `<div class="mut" style="margin-top:6px">⏳ Leyendo el enlace${yt ? ' con YouTube' : D.tieneClave ? ' y preguntando a Gemini' : ''}… ${BTN_CANCEL}</div>`;
+  const tipoUrl = yt ? 'Vídeo' : /\/track\//i.test(u) ? 'Canción' : /\/album\//i.test(u) ? 'Álbum' : /\/artist\//i.test(u) ? 'Artista' : /\/playlist\//i.test(u) ? 'Playlist' : '';
+  const limpia = (t) => String(t || '').replace(/\s*[\(\[](official|oficial|lyric|letra|video|vídeo|audio|hd|4k|remaster)[^\)\]]*[\)\]]/gi, '').trim();
+  const puesto = {};   // lo que he puesto yo (si lo cambias a mano, Gemini no lo pisa)
+  const pon = (campo, val, cambiar) => { const el = $('#f_' + campo); if (!el || val === '' || val == null) return; const v = el.value.trim(); if (!v || (cambiar && v === puesto[campo])) { el.value = val; puesto[campo] = String(val); } };
+  const pinta = (d, m, esperando) => {
+    $('#prevEnlace').innerHTML = `<div class="row" style="margin-top:8px;flex-wrap:nowrap;align-items:flex-start">${d.miniatura ? `<img src="${esc(d.miniatura)}" style="width:90px;border-radius:8px;flex:0 0 auto" onerror="this.remove()">` : ''}
+    <div class="mut">${$('#f_titulo') && $('#f_titulo').value.trim() ? '✅ Datos rellenados: revísalos.' : '⚠️ No he sacado casi nada de ese enlace: rellénalo a mano.'}${esperando ? `<br>⏳ Gemini está afinando artista, álbum, año y género… ${BTN_CANCEL}` : ''}${diagHTML(d)}${m.genero ? `<br>Género propuesto: <b>${esc(m.genero)}</b>` : ''}${!D.tieneClave ? '<br>💡 Con la clave de Gemini separo mejor canción, artista, álbum y año.' : ''}${d.avisoIA ? '<br>⚠️ ' + esc(d.avisoIA) : ''}</div></div>`;
+  };
+  /* 1) YouTube: lo que da la API de YouTube, al momento (sin Gemini) */
+  let d0 = null;
+  if (yt) {
+    try { d0 = await api('datosEnlace', u, 'youtube'); } catch (e) { d0 = null; }
+    if (tk !== RELT || !$('#f_url')) return;
+    if (d0 && d0.titulo) {
+      if ($('#f_tipo')) { $('#f_tipo').value = tipoUrl; puesto.tipo = tipoUrl; }
+      pon('titulo', limpia(d0.titulo)); pon('artista', String(d0.canal || '').replace(/\s*-\s*Topic\s*$/i, '').replace(/VEVO\s*$/i, '').trim());
+      pon('anio', String(d0.fecha || '').slice(0, 4)); pon('portada', d0.miniatura);
+      pinta(d0, {}, D.tieneClave);
+      if (!D.tieneClave) return;
+    }
+  }
+  /* 2) Gemini: separa canción, artista, álbum, año y género (en YouTube corrige lo de arriba si no lo has tocado) */
   let d;
-  try { d = await api('datosEnlace', u, 'musica'); } catch (e) { if (tk !== RELT) return; $('#prevEnlace').innerHTML = '<div class="mut">No he podido leer el enlace.</div>'; RELL = ''; return; }
+  try { d = await api('datosEnlace', u, 'musica'); } catch (e) { if (tk !== RELT) return; if (d0 && d0.titulo) { pinta(d0, { }, false); } else { $('#prevEnlace').innerHTML = '<div class="mut">No he podido leer el enlace.</div>'; RELL = ''; } return; }
   if (tk !== RELT || !$('#f_url')) return;
   const m = d.musica || {};
-  /* sin Gemini: lo que se pueda deducir del propio enlace */
-  const tipoUrl = /youtu/i.test(u) ? 'Vídeo' : /\/track\//i.test(u) ? 'Canción' : /\/album\//i.test(u) ? 'Álbum' : /\/artist\//i.test(u) ? 'Artista' : /\/playlist\//i.test(u) ? 'Playlist' : '';
   const artista = String(m.artista || d.canal || '').replace(/\s*-\s*Topic\s*$/i, '').replace(/VEVO\s*$/i, '').trim();
-  const titulo = m.titulo || String(d.titulo || '').replace(/\s*[\(\[](official|oficial|lyric|letra|video|vídeo|audio|hd|4k|remaster)[^\)\]]*[\)\]]/gi, '').trim();
-  const pon = (campo, val) => { const el = $('#f_' + campo); if (el && val !== '' && val != null && !el.value.trim()) el.value = val; };
+  const titulo = m.titulo || limpia(d.titulo);
   const tipo = m.tipo || tipoUrl;
-  if (tipo && $('#f_tipo')) $('#f_tipo').value = tipo;
-  pon('titulo', titulo); pon('artista', artista); pon('album', m.album);
-  pon('anio', m.anio || String(d.fecha || '').slice(0, 4)); pon('tema', m.genero); pon('portada', d.miniatura);
-  $('#prevEnlace').innerHTML = `<div class="row" style="margin-top:8px;flex-wrap:nowrap;align-items:flex-start">${d.miniatura ? `<img src="${esc(d.miniatura)}" style="width:90px;border-radius:8px;flex:0 0 auto" onerror="this.remove()">` : ''}
-    <div class="mut">${titulo ? '✅ Datos rellenados: revísalos.' : '⚠️ No he sacado casi nada de ese enlace: rellénalo a mano.'}${diagHTML(d)}${m.genero ? `<br>Género propuesto: <b>${esc(m.genero)}</b>` : ''}${!D.tieneClave ? '<br>💡 Con la clave de Gemini separo mejor canción, artista, álbum y año.' : ''}${d.avisoIA ? '<br>⚠️ ' + esc(d.avisoIA) : ''}</div></div>`;
+  if (tipo && $('#f_tipo') && (puesto.tipo === undefined || $('#f_tipo').value === puesto.tipo)) $('#f_tipo').value = tipo;
+  pon('titulo', titulo, true); pon('artista', artista, true); pon('album', m.album, true);
+  pon('anio', m.anio || String(d.fecha || '').slice(0, 4), true); pon('tema', m.genero, true); pon('portada', d.miniatura, true);
+  pinta(d, m, false);
 }
 function dialogoIA(id) {
   if (!D.tieneClave) { ajustesIA(); toast('Primero pon tu clave de Gemini'); return; }
@@ -1360,7 +1379,7 @@ function flashDe(pt, pid) {
 }
 function bloqueApuntes(pt, pid) {
   const ap = apDePadre(pt, pid).filter(a => !secFuera(a.tipo, pt) || a.tipo === 'nota');
-  const esLib = pt === 'libro', enBib = `<a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=3083751893&app=bib&libro=${esc(pid)}'">✏️ Editar en la Biblioteca</a>`;
+  const esLib = pt === 'libro', enBib = `<a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1221221631&app=bib&libro=${esc(pid)}'">✏️ Editar en la Biblioteca</a>`;
   const porTipo = {}; ap.forEach(a => (porTipo[a.tipo] = porTipo[a.tipo] || []).push(a));
   const d = datosPadre(pt, pid), nfl = flashDe(pt, pid).length;
   let h = `<div class="barraRes"><div class="row"><button class="btnTierra" onclick="copiarPrompt('${pt}','${pid}')">🧠 Copiar prompt de resumen</button><button class="btnTierra" onclick="dialogoImportar('${pt}','${pid}')">📥 Importar resumen</button>${pt === 'episodio' ? `<button class="btnTierra" onclick="dialogoIA('${pid}')">✨ Con Gemini</button>` : ''}</div>
@@ -1787,7 +1806,7 @@ function vLibros() {
 function vLibro(id) {
   const l = D.Biblio.libros.find(x => String(x.id) === String(id));
   if (!l) { LIB = null; return vLibros(); }
-  let h = `<div class="row sp" style="margin-bottom:8px"><button class="btn sm sec" onclick="LIB=null;render()">\u2190 Libros</button><a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=3083751893&app=bib&libro=${esc(id)}'">📚 Abrir en la Biblioteca</a></div>
+  let h = `<div class="row sp" style="margin-bottom:8px"><button class="btn sm sec" onclick="LIB=null;render()">\u2190 Libros</button><a href="#" class="btn sm sec" style="text-decoration:none" target="_top" onclick="this.href=window.APP_URL+'?v=1221221631&app=bib&libro=${esc(id)}'">📚 Abrir en la Biblioteca</a></div>
     <div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="kport" data-src="${esc(l.portada || '')}" onclick="${l.portada ? 'ampliar(this.dataset.src)' : `kPanel('lib:${esc(l.id)}')`}" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="this.classList.remove('sobre');kDrop(event,'lib:${esc(l.id)}')">${l.portada ? `<img class="portada" style="width:70px;height:100px;cursor:zoom-in" src="${esc(l.portada)}">` : '<div class="portada kvac">📷<br>Portada</div>'}<button class="kcam" title="Cambiar portada" onclick="event.stopPropagation();kPanel('lib:${esc(l.id)}')">📷</button></div><div><h2 style="margin:0">${esc(l.titulo)}</h2><div class="mut">${esc(l.autor || '')}</div>${l.estado ? `<span class="tag">${esc(l.estado)}</span>` : ''}${l.tema ? `<span class="tag">${esc(l.tema)}</span>` : ''}</div></div></div>`;
   h += `<div class="card"><h2>📝 Resumen del libro</h2>${bloqueApuntes('libro', String(id))}</div>`;
   h += `<p class="mut">Los apuntes de los libros se guardan en tu Biblioteca, así que también los ves allí.</p>`;
