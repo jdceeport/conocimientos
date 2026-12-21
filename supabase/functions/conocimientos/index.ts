@@ -151,6 +151,8 @@ const UA = { "User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit
 async function youtubeApi(url: string, d: any, diag: string[]): Promise<string[] | null> {
   const clave = Deno.env.get("YOUTUBE_KEY") || Deno.env.get("GEMINI_KEY");
   if (!clave) { diag.push("API de YouTube: falta la clave (secreto YOUTUBE_KEY en Supabase)"); return null; }
+  // Las claves nuevas de Gemini («AQ.…») no valen para YouTube: hace falta una clave normal («AIza…») en YOUTUBE_KEY
+  if (!/^AIza/.test(clave)) { diag.push("API de YouTube: la clave no es de tipo «AIza…» (las de Gemini «AQ.…» no sirven): crea una clave de API en Google Cloud y guárdala en Supabase como secreto YOUTUBE_KEY"); return null; }
   const vid = idYoutube(url);
   const hm = url.match(/youtube\.com\/(@[^\/?#]+)/i), cm = url.match(/\/channel\/(UC[\w-]+)/i);
   let api = "";
@@ -163,7 +165,7 @@ async function youtubeApi(url: string, d: any, diag: string[]): Promise<string[]
     const txt = await r.text();
     if (r.status !== 200) {
       let msg = txt; try { msg = JSON.parse(txt).error.message; } catch { /* */ }
-      diag.push("API de YouTube (" + r.status + "): " + String(msg).slice(0, 160) + (r.status === 403 ? " · Activa la «YouTube Data API v3» para esa clave o pon el secreto YOUTUBE_KEY" : ""));
+      diag.push("API de YouTube (" + r.status + "): " + String(msg).slice(0, 160) + (r.status === 403 || r.status === 401 ? " · Activa la «YouTube Data API v3» para esa clave o pon el secreto YOUTUBE_KEY" : ""));
       return null;
     }
     const it = (JSON.parse(txt).items || [])[0];
@@ -227,6 +229,10 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
       if (!d.titulo) d.titulo = meta("og:title") || meta("title");
       if (!d.canal) { const c = html.match(/"ownerChannelName":"((?:[^"\\]|\\.)*)"/); if (c) d.canal = JSON.parse('"' + c[1] + '"'); }
       if (!d.miniatura) { const vid = idYoutube(url); if (vid) d.miniatura = "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg"; }
+      if (!etiquetas && d.titulo) {   // sin la API: las etiquetas del propio vídeo, para elegir tema sin Gemini
+        const kw = html.match(/"keywords":\[((?:"(?:[^"\\]|\\.)*",?)*)\]/);
+        try { etiquetas = kw ? JSON.parse("[" + kw[1].replace(/,$/, "") + "]") : []; } catch { etiquetas = []; }
+      }
     } else {
       const lds = html.match(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi) || [];
       lds.forEach((b) => {
@@ -278,7 +284,8 @@ async function datosEnlace(url: string, coleccion: string, temas: string[], gene
     }
     return d;
   }
-  if (etiquetas) {   // 📺 datos de la API de YouTube: el tema, sin Gemini (más rápido)
+  if (esYoutube(url) && d.titulo && !etiquetas) etiquetas = [];   // YouTube: aunque falle la página, el tema sin Gemini
+  if (etiquetas) {   // 📺 vídeo de YouTube con sus datos: el tema, sin Gemini (más rápido)
     d.tema = temaSinIA(d.canal, [d.titulo].concat(etiquetas).join(" "), temas, canales);
     d.fuenteDatos = "youtube";
     return d;
